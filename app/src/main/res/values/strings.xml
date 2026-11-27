@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orbit Files</string>
+    <string name="notification_channel_mess_name">Smart Router Alerts</string>
+    <string name="notification_channel_mess_desc">Notifications when designated source folders accumulate unorganized files</string>
+</resources>

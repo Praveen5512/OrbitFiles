@@ -1,0 +1,45 @@
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+
+# Build outputs
+build/
+app/build/
+*/build/
+bin/
+gen/
+out/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Compiled & packaged binaries
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Local configuration & signing secrets
+local.properties
+*.jks
+*.keystore
+keystore.properties
+*.pem
+google-services.json
+
+# IDE & editor files
+.idea/
+*.iml
+*.iws
+*.ipr
+.navigation/
+.vscode/
+
+# Logs, crash dumps & OS metadata
+*.log
+*.hprof
+hs_err_pid*
+.DS_Store
+Thumbs.db
+desktop.ini

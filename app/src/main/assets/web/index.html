@@ -1,0 +1,4812 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Orbit Files</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    #appShell {
+      --accent: #38bdf8;
+      --accent-fg: #081018;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --surf-0: #0c0c0e;
+      --surf-1: #141418;
+      --surf-2: #1c1c22;
+      --surf-glass: rgba(20, 20, 24, 0.88);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --fg: #f4f4f6;
+      --fg-soft: #a1a1aa;
+      --fg-muted: #71717a;
+      --danger: #ef4444;
+      --success: #34d399;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--surf-0);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding-bottom: 96px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    #appShell[data-theme="light"] {
+      --accent-fg: #ffffff;
+      --surf-0: #f4f5f7;
+      --surf-1: #ffffff;
+      --surf-2: #eceef2;
+      --surf-glass: rgba(255, 255, 255, 0.92);
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.18);
+      --fg: #0f172a;
+      --fg-soft: #475569;
+      --fg-muted: #64748b;
+    }
+
+    #appShell[data-accent="amber"] {
+      --accent: #f59e0b;
+      --accent-fg: #0c0c0e;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+    }
+
+    #appShell[data-accent="white"] {
+      --accent: #ffffff;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(255, 255, 255, 0.14);
+    }
+
+    #appShell[data-theme="light"][data-accent="white"] {
+      --accent: #18181b;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(24, 24, 27, 0.1);
+    }
+
+    button,
+    select,
+    input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid var(--line);
+      background-color: var(--surf-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .header-inner {
+        padding: 12px 24px;
+      }
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--line-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title span {
+      color: var(--accent);
+    }
+
+    .device-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 9999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      max-width: 210px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #appShell[data-theme="light"] .device-badge {
+      color: #059669;
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #34d399;
+      flex-shrink: 0;
+      animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes pulseGlow {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.45;
+        transform: scale(0.85);
+      }
+    }
+
+    .nav-tabs {
+      order: 3;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      overflow-x: auto;
+    }
+
+    @media (min-width: 1024px) {
+      .nav-tabs {
+        order: 2;
+        width: auto;
+      }
+    }
+
+    .nav-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg-soft);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .tab-badge {
+      border-radius: 9999px;
+      padding: 1px 6px;
+      font-size: 10px;
+      background: rgba(128, 128, 128, 0.22);
+    }
+
+    .nav-tab.active .tab-badge {
+      background: rgba(0, 0, 0, 0.18);
+      color: var(--accent-fg);
+    }
+
+    .header-actions {
+      order: 2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (min-width: 1024px) {
+      .header-actions {
+        order: 3;
+      }
+    }
+
+    .accent-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+    }
+
+    .accent-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      opacity: 0.65;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .accent-dot:hover {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+
+    .accent-dot.active {
+      opacity: 1;
+      box-shadow: 0 0 0 2px var(--surf-1), 0 0 0 3.5px var(--fg-soft);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      color: var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--surf-2);
+    }
+
+    .connect-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+    }
+
+    .connect-btn:hover {
+      background-color: var(--surf-2);
+    }
+
+    .connect-label {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .connect-label {
+        display: inline;
+      }
+    }
+
+    /* Main Workspace */
+    .main-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    @media (min-width: 640px) {
+      .main-wrap {
+        padding: 20px 24px;
+      }
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+      max-width: 420px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--fg-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 32px 8px 34px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      color: var(--fg);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    .clear-search-btn:hover {
+      background: var(--surf-2);
+      color: var(--fg);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sort-select {
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .view-toggle {
+      display: flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+    }
+
+    .view-btn {
+      padding: 6px;
+      border-radius: 9px;
+      color: var(--fg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .view-btn.active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Files Layout */
+    .files-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .files-layout {
+        grid-template-columns: 270px 1fr;
+      }
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel-card {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      padding: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 8px;
+    }
+
+    .panel-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--fg-muted);
+    }
+
+    .panel-meta {
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .shares-list {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    @media (min-width: 1024px) {
+      .shares-list {
+        flex-direction: column;
+        padding-bottom: 0;
+      }
+    }
+
+    .share-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--fg-soft);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .share-item:hover {
+      background-color: var(--surf-2);
+      color: var(--fg);
+    }
+
+    .share-item.active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .share-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .share-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Continue Watching Card */
+    .cw-card {
+      width: 100%;
+      text-align: left;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background-color: var(--surf-2);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .cw-card:hover {
+      border-color: var(--accent);
+    }
+
+    .cw-thumb {
+      position: relative;
+      height: 94px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0d1f33 0%, #243b4a 100%);
+    }
+
+    .cw-play-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .cw-card:hover .cw-play-badge {
+      transform: scale(1.08);
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--accent);
+    }
+
+    .cw-meta {
+      padding: 10px;
+    }
+
+    .cw-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cw-sub {
+      font-size: 11px;
+      color: var(--fg-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Explorer Main Pane */
+    .explorer-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .breadcrumb-bar {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .breadcrumb-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .btn-up {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--fg);
+    }
+
+    .btn-up:hover {
+      background-color: var(--surf-2);
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .bc-link {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .bc-link:hover {
+      text-decoration: underline;
+    }
+
+    .bc-sep {
+      color: var(--fg-muted);
+    }
+
+    /* Explorer Rows & Cards */
+    .file-list-card {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      overflow: hidden;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .file-row:last-child {
+      border-bottom: none;
+    }
+
+    .file-row:hover {
+      background-color: var(--surf-2);
+    }
+
+    .file-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background-color: var(--surf-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .file-row:hover .file-icon-box {
+      background-color: var(--surf-0);
+    }
+
+    .file-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cc-pill {
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .file-sub-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--fg-muted);
+      margin-top: 2px;
+    }
+
+    .mini-progress {
+      width: 64px;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+
+    .mini-progress-fill {
+      height: 100%;
+      background-color: var(--accent);
+    }
+
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-pill:hover {
+      opacity: 0.85;
+    }
+
+    .btn-ghost {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg-soft);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background-color: rgba(148, 163, 184, 0.16);
+      color: var(--fg);
+    }
+
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-item-card {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .grid-item-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .grid-thumb {
+      position: relative;
+      height: 98px;
+      border-radius: 11px;
+      background-color: var(--surf-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Videos Grid & Photos Grid */
+    .videos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .cinema-card {
+      text-align: left;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      overflow: hidden;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .cinema-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .cinema-thumb {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 60%, #0f172a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cinema-play-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .cinema-card:hover .cinema-play-circle {
+      transform: scale(1.08);
+    }
+
+    .badge-overlay {
+      position: absolute;
+      top: 10px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.68);
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .cinema-meta {
+      padding: 12px 14px;
+    }
+
+    .cinema-card-wrap {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      overflow: hidden;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .cinema-card-wrap:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .cinema-card-btn {
+      width: 100%;
+      text-align: left;
+      display: block;
+    }
+
+    .cinema-card-wrap:hover .cinema-play-circle {
+      transform: scale(1.08);
+    }
+
+    .cinema-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cinema-thumb-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.44) 100%);
+      pointer-events: none;
+    }
+
+    .tmdb-rating-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.76);
+      color: #fbbf24;
+    }
+
+    .cinema-info-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 1px solid var(--line);
+      background: var(--surf-2);
+      color: var(--fg-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cinema-info-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tmdb-genre-tag {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tmdb-attribution {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .tmdb-search-item {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surf-2);
+      transition: border-color 0.14s ease;
+    }
+
+    .tmdb-search-item:hover {
+      border-color: var(--accent);
+    }
+
+    .tmdb-search-poster {
+      width: 46px;
+      height: 68px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--surf-0);
+      flex-shrink: 0;
+    }
+
+    .cinema-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cinema-sub {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .photo-card {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .photo-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .photo-thumb-box {
+      aspect-ratio: 1 / 1;
+      background: #09090b;
+      overflow: hidden;
+    }
+
+    .photo-thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Music Section & Floating Bar */
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .playlist-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .playlist-pill {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      color: var(--fg-soft);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .playlist-pill.active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      padding: 7px 14px;
+      border-radius: 10px;
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-secondary {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background-color: var(--surf-1);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--surf-2);
+    }
+
+    .btn-danger {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .music-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 980px;
+      margin: 0 auto;
+      z-index: 35;
+      border-radius: 16px;
+      border: 1px solid var(--line-strong);
+      background-color: var(--surf-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 10px 16px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5);
+    }
+
+    .music-bar.open {
+      display: flex;
+    }
+
+    .mb-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 170px;
+      max-width: 260px;
+      flex: 1;
+    }
+
+    .mb-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex: 1.5;
+      min-width: 220px;
+      max-width: 440px;
+    }
+
+    .mb-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mb-play {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mb-timeline {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .range-thin {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .mb-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Drawers & Modals */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    .details-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 380px;
+      z-index: 50;
+      background-color: var(--surf-1);
+      border-left: 1px solid var(--line-strong);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 18px;
+      border: 1px solid var(--line-strong);
+      background-color: var(--surf-1);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .photo-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.94);
+      display: none;
+      flex-direction: column;
+      padding: 16px 24px;
+    }
+
+    .photo-lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #fff;
+      padding-bottom: 12px;
+    }
+
+    .lightbox-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--fg-muted);
+      font-size: 13px;
+    }
+
+    .app-toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      border-radius: 9999px;
+      background: rgba(15, 15, 18, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 7px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    /* =====================================================================
+       PHONOFILM-STYLE FULLSCREEN VIDEO PLAYER OVERLAY
+       ===================================================================== */
+    #pfOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      background: #000000;
+      color: #ffffff;
+      user-select: none;
+      -webkit-user-select: none;
+      outline: none;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #pfOverlay.hud-hidden {
+      cursor: none;
+    }
+
+    #pfVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      object-fit: contain;
+      outline: none;
+    }
+
+    #pfVideo::cue {
+      background-color: rgba(0, 0, 0, 0.68);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 1em;
+      line-height: 1.35;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+
+    #pfSurface {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      touch-action: none;
+    }
+
+    .pf-hud-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      transition: opacity 300ms ease;
+    }
+
+    #pfOverlay.hud-hidden .pf-hud-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pf-top-bar {
+      top: 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.4) 55%, transparent);
+      padding: max(12px, env(safe-area-inset-top)) 16px 44px;
+    }
+
+    .pf-top-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pf-circle-btn {
+      pointer-events: auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      display: grid;
+      place-items: center;
+      color: rgba(255, 255, 255, 0.92);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pf-circle-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+    }
+
+    .pf-title-wrap {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pf-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (min-width: 640px) {
+      .pf-title {
+        font-size: 19px;
+      }
+    }
+
+    .pf-sleep-badge {
+      padding: 2px 10px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .pf-top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .pf-bottom-bar {
+      bottom: 0;
+      pointer-events: auto;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.55) 60%, transparent);
+      padding: 52px 16px max(10px, env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 640px) {
+      .pf-top-bar {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+
+      .pf-bottom-bar {
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+      }
+    }
+
+    .pf-scrubber {
+      position: relative;
+      padding: 12px 0;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .pf-scrub-preview {
+      position: absolute;
+      top: -22px;
+      transform: translateX(-50%);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      pointer-events: none;
+    }
+
+    .pf-scrub-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.25);
+      transition: height 150ms ease;
+    }
+
+    .pf-scrubber:hover .pf-scrub-track {
+      height: 7px;
+    }
+
+    .pf-scrub-buffered {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .pf-scrub-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 9999px;
+      background-color: var(--accent);
+    }
+
+    .pf-scrub-thumb {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      transform: translate(-50%, -50%) scale(0.95);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      transition: transform 150ms ease;
+    }
+
+    .pf-scrubber:hover .pf-scrub-thumb {
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+
+    .pf-ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    @media (min-width: 640px) {
+      .pf-ctrl-row {
+        gap: 8px;
+      }
+    }
+
+    .pf-vol-wrap {
+      display: flex;
+      align-items: center;
+    }
+
+    .pf-vol-shell {
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      transition: width 180ms ease, opacity 180ms ease, margin-left 180ms ease;
+    }
+
+    .pf-vol-wrap:hover .pf-vol-shell,
+    .pf-vol-wrap:focus-within .pf-vol-shell,
+    .pf-vol-wrap.is-boosting .pf-vol-shell {
+      width: 88px;
+      opacity: 1;
+      margin-left: 4px;
+    }
+
+    .pf-vol {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 84px;
+      height: 20px;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .pf-vol::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--track, linear-gradient(to right, #fff 66.66%, rgba(255, 255, 255, 0.3) 66.66%, rgba(239, 68, 68, 0.45) 66.66%));
+    }
+
+    .pf-vol::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -4px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    }
+
+    .pf-vol::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--track, linear-gradient(to right, #fff 66.66%, rgba(255, 255, 255, 0.3) 66.66%, rgba(239, 68, 68, 0.45) 66.66%));
+    }
+
+    .pf-vol::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 9999px;
+      background: #ffffff;
+    }
+
+    .pf-boost-badge {
+      margin-left: 4px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.16);
+    }
+
+    .pf-time-btn {
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      white-space: nowrap;
+    }
+
+    .pf-time-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .pf-time-total {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .pf-right-ctrls {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .pf-chip-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      white-space: nowrap;
+    }
+
+    .pf-chip-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .pf-chip-btn.accent-on {
+      color: var(--accent);
+    }
+
+    .pf-chip-label {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .pf-chip-label {
+        display: inline;
+      }
+    }
+
+    .pf-pop-wrap {
+      position: relative;
+    }
+
+    .pf-popover {
+      position: absolute;
+      right: 0;
+      z-index: 50;
+      min-width: 148px;
+      background: rgba(16, 16, 20, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+      font-size: 12px;
+      color: #ffffff;
+    }
+
+    .pf-popover.top-drop {
+      top: 48px;
+      width: 164px;
+    }
+
+    .pf-popover.bottom-drop {
+      bottom: 48px;
+      min-width: 150px;
+    }
+
+    .pf-pop-title {
+      padding: 4px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .pf-pop-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-align: left;
+      color: #ffffff;
+    }
+
+    .pf-pop-opt:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .pf-pop-chk {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .pf-center-state {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pf-center-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+    }
+
+    .pf-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .pf-toast {
+      pointer-events: none;
+      position: absolute;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 200ms ease;
+      white-space: nowrap;
+    }
+
+    .pf-seek-ripple {
+      pointer-events: none;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.58);
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+    }
+
+    .pf-seek-ripple.left {
+      left: 10%;
+    }
+
+    .pf-seek-ripple.right {
+      right: 10%;
+    }
+
+    .pf-unlock-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 32px;
+    }
+
+    .pf-unlock-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      backdrop-filter: blur(12px);
+    }
+
+    .pf-unlock-pill:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="appShell" data-theme="dark" data-accent="cyan">
+
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-icon">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" opacity="0.45"></circle>
+              <circle cx="12" cy="12" r="3" fill="currentColor"></circle>
+              <path d="M18.2 5.8a8.5 8.5 0 0 1 0 12.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              </path>
+            </svg>
+          </div>
+          <div class="brand-title-row">
+            <span class="brand-title">Orbit <span>Files</span></span>
+            <span class="device-badge" title="Connected server device">
+              <span class="pulse-dot"></span>
+              <span id="deviceBadgeText">Connecting…</span>
+            </span>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Primary">
+          <button type="button" data-tab="files" class="nav-tab active">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6l1.3 1.4H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"
+                stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span>Files</span>
+          </button>
+          <button type="button" data-tab="videos" class="nav-tab">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+              <path d="M10 9.5l5 2.5-5 2.5v-5z" fill="currentColor" />
+            </svg>
+            <span>Videos</span>
+            <span id="badgeVideos" class="tab-badge hidden">0</span>
+          </button>
+          <button type="button" data-tab="music" class="nav-tab">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M9 18V6.5l10-2V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="16.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+            <span>Music</span>
+            <span id="badgeMusic" class="tab-badge hidden">0</span>
+          </button>
+          <button type="button" data-tab="photos" class="nav-tab">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" />
+              <path d="M4 17l5-4.5 3.5 3 4-4 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+            <span>Photos</span>
+            <span id="badgePhotos" class="tab-badge hidden">0</span>
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <div class="accent-picker" title="Theme accent">
+            <button type="button" data-accent-pick="cyan" class="accent-dot active" style="background:#38bdf8;"
+              aria-label="Cyan accent" title="Cyan"></button>
+            <button type="button" data-accent-pick="amber" class="accent-dot" style="background:#f59e0b;"
+              aria-label="Amber accent" title="Amber"></button>
+            <button type="button" data-accent-pick="white" class="accent-dot"
+              style="background:#ffffff;border:1px solid rgba(0,0,0,0.25);" aria-label="White accent"
+              title="Cinema White"></button>
+          </div>
+
+          <button id="btnThemeToggle" type="button" class="icon-btn" title="Toggle Dark / Light theme"
+            aria-label="Toggle Dark / Light theme">
+            <svg id="iconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" stroke="currentColor" stroke-width="1.8"
+                stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button id="btnOpenQr" type="button" class="connect-btn" title="Connect another device">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="color:var(--accent);">
+              <rect x="3" y="3" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.8" />
+              <rect x="14" y="3" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.8" />
+              <rect x="3" y="14" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.8" />
+              <path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M19 19h2v2" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" />
+            </svg>
+            <span class="connect-label">Connect</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-wrap">
+      <!-- Global Search / Sort / View Bar -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="search-icon">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <input id="searchInput" class="search-input" type="text"
+            placeholder="Search files, videos, music, photos..." />
+          <button id="btnClearSearch" type="button" class="clear-search-btn hidden" aria-label="Clear search">✕</button>
+        </div>
+
+        <div class="toolbar-right">
+          <select id="sortSelect" class="sort-select" aria-label="Sort items">
+            <option value="name_asc">Name (A–Z)</option>
+            <option value="name_desc">Name (Z–A)</option>
+            <option value="size_desc">Size (Largest)</option>
+            <option value="size_asc">Size (Smallest)</option>
+            <option value="date_desc">Date (Newest)</option>
+          </select>
+
+          <div id="viewModeGroup" class="view-toggle">
+            <button id="btnViewList" type="button" class="view-btn active" title="List view" aria-label="List view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" />
+              </svg>
+            </button>
+            <button id="btnViewGrid" type="button" class="view-btn" title="Grid view" aria-label="Grid view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: FILES EXPLORER -->
+      <section id="tabFiles" class="files-layout">
+        <aside class="sidebar">
+          <div class="panel-card">
+            <div class="panel-head">
+              <span class="panel-label">Shared Folders</span>
+              <span id="sharesCountText" class="panel-meta tabular-nums">0 active</span>
+            </div>
+            <div id="sharesSidebar" class="shares-list"></div>
+          </div>
+
+          <div id="continueWatchingCard" class="panel-card hidden">
+            <div class="panel-head">
+              <span class="panel-label">Continue Watching</span>
+              <span id="cwTimeTag" class="panel-meta tabular-nums" style="color:var(--accent);font-weight:600;"></span>
+            </div>
+            <button id="btnContinueCard" type="button" class="cw-card">
+              <div class="cw-thumb" id="cwThumb">
+                <img id="cwThumbImg" class="cinema-art hidden" alt="" />
+                <div class="cw-play-badge" style="position:relative;z-index:2;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;">
+                    <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
+                  </svg>
+                </div>
+                <div class="progress-track" style="z-index:2;">
+                  <div id="cwProgressBar" class="progress-fill" style="width:0%;"></div>
+                </div>
+              </div>
+              <div class="cw-meta">
+                <div id="cwTitle" class="cw-title"></div>
+                <div id="cwSub" class="cw-sub"></div>
+              </div>
+            </button>
+          </div>
+        </aside>
+
+        <div class="explorer-main">
+          <div class="breadcrumb-bar">
+            <div class="breadcrumb-left">
+              <button id="btnDirBack" type="button" class="btn-up hidden" title="Go up one folder"
+                aria-label="Go up one folder">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </button>
+              <div id="breadcrumbs" class="breadcrumbs"></div>
+            </div>
+            <div id="folderSummary" class="panel-meta tabular-nums">0 items</div>
+          </div>
+
+          <div id="explorerContainer">
+            <div class="file-list-card">
+              <div class="empty-state">Loading shared folders…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VIDEOS -->
+      <section id="tabVideos" class="hidden">
+        <div id="videosGrid" class="videos-grid">
+          <div class="empty-state">Scanning video library…</div>
+        </div>
+        <div id="tmdbAttribution" class="tmdb-attribution hidden">
+          This product uses the TMDB API but is not endorsed or certified by TMDB.
+        </div>
+      </section>
+
+      <!-- TAB 3: MUSIC -->
+      <section id="tabMusic" class="hidden">
+        <div class="section-top">
+          <div id="playlistPills" class="playlist-pills"></div>
+          <button id="btnOpenNewPlaylist" type="button" class="btn-secondary">+ New Playlist</button>
+        </div>
+        <div class="section-top">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <h2 id="playlistTitle" style="font-size:16px;font-weight:700;">All Tracks</h2>
+            <span id="playlistCount" class="panel-meta">0 tracks</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnPlayAllMusic" type="button" class="btn-primary">Play All</button>
+            <button id="btnShufflePlayMusic" type="button" class="btn-secondary">Shuffle</button>
+            <button id="btnDeletePlaylist" type="button" class="btn-danger hidden">Delete Playlist</button>
+          </div>
+        </div>
+        <div id="musicTrackList" class="file-list-card">
+          <div class="empty-state">Scanning music library…</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PHOTOS -->
+      <section id="tabPhotos" class="hidden">
+        <div class="section-top" style="justify-content:flex-end;">
+          <button id="btnSlideshow" type="button" class="btn-secondary">Start Slideshow</button>
+        </div>
+        <div id="photosGrid" class="photos-grid">
+          <div class="empty-state">Scanning photos…</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Slide-over File Details Drawer -->
+    <div id="detailsBackdrop" class="drawer-backdrop hidden"></div>
+    <aside id="detailsDrawer" class="details-drawer hidden" aria-label="File details">
+      <div
+        style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;">
+        <h3 style="font-size:15px;font-weight:700;">File Details</h3>
+        <button id="btnCloseDetails" type="button" class="btn-ghost" aria-label="Close details">✕</button>
+      </div>
+      <div id="detailsBody" style="display:flex;flex-direction:column;gap:14px;font-size:12px;"></div>
+    </aside>
+
+    <!-- Persistent Floating Music Bar -->
+    <div id="musicBar" class="music-bar">
+      <div class="mb-info">
+        <button id="musicBarLikeBtn" type="button" class="btn-ghost" title="Like track"
+          style="font-size:15px;">♡</button>
+        <div style="min-width:0;">
+          <div id="musicBarTitle"
+            style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No track
+            selected</div>
+          <div id="musicBarSub"
+            style="font-size:11px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            Queue: 0</div>
+        </div>
+      </div>
+
+      <div class="mb-controls">
+        <div class="mb-btns">
+          <button id="btnMusicShuffle" type="button" class="btn-ghost" title="Shuffle">⇄</button>
+          <button id="btnMusicPrev" type="button" class="btn-ghost" title="Previous">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+            </svg>
+          </button>
+          <button id="btnMusicPlayPause" type="button" class="mb-play" title="Play / Pause">
+            <svg id="mbIconPlay" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"
+              style="margin-left:2px;">
+              <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
+            </svg>
+            <svg id="mbIconPause" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </button>
+          <button id="btnMusicNext" type="button" class="btn-ghost" title="Next">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 6h2v12h-2zm-1.5 6L6 18V6z" />
+            </svg>
+          </button>
+          <button id="btnMusicRepeat" type="button" class="btn-ghost" title="Repeat: Off">↻</button>
+        </div>
+        <div class="mb-timeline tabular-nums">
+          <span id="musicTimeCurrent">0:00</span>
+          <input id="musicSlider" class="range-thin" type="range" min="0" max="100" value="0" />
+          <span id="musicTimeTotal">0:00</span>
+        </div>
+      </div>
+
+      <div class="mb-right">
+        <input id="musicVolumeSlider" class="range-thin" style="width:74px;" type="range" min="0" max="1" step="0.05"
+          value="1" aria-label="Music volume" />
+        <button id="btnCloseMusicBar" type="button" class="btn-ghost" title="Hide player">✕</button>
+      </div>
+    </div>
+
+    <!-- Photo Lightbox -->
+    <div id="photoModal" class="photo-lightbox">
+      <div class="lightbox-head">
+        <div id="photoModalTitle"
+          style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Photo</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button id="btnPhotoPrev" type="button" class="btn-secondary">Prev</button>
+          <button id="btnPhotoNext" type="button" class="btn-secondary">Next</button>
+          <a id="btnPhotoDownload" class="btn-primary" href="#" download>Download</a>
+          <button id="btnPhotoClose" type="button" class="btn-ghost" style="color:#fff;">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightboxPhotoImg" src="" alt="Photo preview" />
+      </div>
+    </div>
+
+    <!-- Connect QR Modal -->
+    <div id="connectModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <h3 style="font-size:15px;font-weight:700;">Connect Another Device</h3>
+          <button id="btnCloseQr" type="button" class="btn-ghost">✕</button>
+        </div>
+        <p style="font-size:12px;color:var(--fg-soft);">Scan or open this address on any phone, laptop, or TV browser on
+          the same Wi-Fi network.</p>
+        <div style="background:#fff;padding:12px;border-radius:12px;display:flex;justify-content:center;">
+          <canvas id="qrCanvas" width="190" height="190"></canvas>
+        </div>
+        <div id="connectUrlText"
+          style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf-0);font-family:monospace;font-size:12px;color:var(--accent);text-align:center;word-break:break-all;">
+        </div>
+        <button id="btnCopyUrl" type="button" class="btn-primary" style="width:100%;">Copy Server Address</button>
+      </div>
+    </div>
+
+    <!-- Create New Playlist Modal -->
+    <div id="newPlaylistModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <h3 style="font-size:15px;font-weight:700;">Create Playlist</h3>
+          <button id="btnCloseNewPlaylist" type="button" class="btn-ghost">✕</button>
+        </div>
+        <input id="newPlaylistInput" class="search-input" style="padding-left:12px;" type="text"
+          placeholder="e.g. Chill Beats, Late Night..." />
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button id="btnCancelNewPlaylist" type="button" class="btn-secondary">Cancel</button>
+          <button id="btnConfirmNewPlaylist" type="button" class="btn-primary">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add To Playlist Modal -->
+    <div id="addToPlaylistModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <h3 style="font-size:15px;font-weight:700;">Add to Playlist</h3>
+          <button id="btnCloseAddPlaylist" type="button" class="btn-ghost">✕</button>
+        </div>
+        <div id="addToPlaylistTrackTitle"
+          style="font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        </div>
+        <div id="playlistChoicesList"
+          style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;"></div>
+        <div style="display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px;">
+          <input id="quickNewPlaylistInput" class="search-input" style="padding-left:12px;flex:1;" type="text"
+            placeholder="New playlist name..." />
+          <button id="btnQuickCreateAdd" type="button" class="btn-primary">Create &amp; Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TMDB Fix Match Modal -->
+    <div id="tmdbFixModal" class="modal-backdrop">
+      <div class="modal-card" style="max-width:480px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <h3 style="font-size:15px;font-weight:700;">Match with TMDB</h3>
+          <button id="btnCloseTmdbFix" type="button" class="btn-ghost">✕</button>
+        </div>
+        <div id="tmdbFixFileName"
+          style="font-size:11px;color:var(--fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="tmdbFixQueryInput" class="search-input" style="padding-left:12px;flex:1;min-width:160px;"
+            type="text" placeholder="Search movie or TV title..." />
+          <select id="tmdbFixTypeSelect" class="sort-select" aria-label="Media type">
+            <option value="multi">All</option>
+            <option value="movie">Movie</option>
+            <option value="tv">TV Show</option>
+          </select>
+          <button id="btnTmdbFixSearch" type="button" class="btn-primary">Search</button>
+        </div>
+        <div id="tmdbFixResults" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;">
+        </div>
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px;">
+          <button id="btnTmdbClearOverride" type="button" class="btn-secondary">Reset Auto Match</button>
+          <span style="font-size:10px;color:var(--fg-muted);">Powered by TMDB</span>
+        </div>
+      </div>
+    </div>
+
+    <audio id="globalAudioPlayer" preload="metadata"></audio>
+    <div id="appToast" class="app-toast"></div>
+
+    <!-- PHONOFILM-STYLE FULLSCREEN CINEMA VIDEO PLAYER -->
+    <div id="pfOverlay" class="hidden" tabindex="0" role="dialog" aria-modal="true" aria-label="Video player">
+      <video id="pfVideo" playsinline preload="metadata" crossorigin="anonymous"></video>
+      <div id="pfSurface" aria-hidden="true"></div>
+      <input id="pfSubFileInput" type="file" accept=".srt,.vtt" class="hidden" aria-label="Import subtitle file" />
+
+      <div id="pfSeekLeft" class="pf-seek-ripple left hidden tabular-nums">« 10s</div>
+      <div id="pfSeekRight" class="pf-seek-ripple right hidden tabular-nums">10s »</div>
+
+      <div id="pfCenterSpinner" class="pf-center-state hidden">
+        <div class="pf-center-circle">
+          <div class="pf-spinner"></div>
+        </div>
+      </div>
+
+      <div id="pfCenterPlay" class="pf-center-state hidden">
+        <div class="pf-center-circle">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" style="margin-left:3px;">
+            <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
+          </svg>
+        </div>
+      </div>
+
+      <div id="pfToast" class="pf-toast"></div>
+
+      <div id="pfUnlockWrap" class="pf-unlock-wrap hidden">
+        <button id="pfBtnUnlock" type="button" class="pf-unlock-pill">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 16.5V14.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"></path>
+            <path
+              d="M4.2678 18.8447C4.49268 20.515 5.87612 21.8235 7.55965 21.9009C8.97627 21.966 10.4153 22 12 22C13.5847 22 15.0237 21.966 16.4403 21.9009C18.1239 21.8235 19.5073 20.515 19.7322 18.8447C19.8789 17.7547 20 16.6376 20 15.5C20 14.3624 19.8789 13.2453 19.7322 12.1553C19.5073 10.485 18.1239 9.17649 16.4403 9.09909C15.0237 9.03397 13.5847 9 12 9C10.4153 9 8.97627 9.03397 7.55965 9.09909C5.87612 9.17649 4.49268 10.485 4.2678 12.1553C4.12104 13.2453 3.99999 14.3624 3.99999 15.5C3.99999 16.6376 4.12104 17.7547 4.2678 18.8447Z"
+              stroke="currentColor" stroke-width="1.8"></path>
+            <path d="M7.5 9V6.5C7.5 4.01472 9.51472 2 12 2C14.4853 2 16.5 4.01472 16.5 6.5V9" stroke="currentColor"
+              stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+          </svg>
+          Locked · Tap to unlock
+        </button>
+      </div>
+
+      <!-- Top Bar -->
+      <div class="pf-hud-bar pf-top-bar">
+        <div class="pf-top-row">
+          <button id="pfBtnBack" type="button" class="pf-circle-btn" aria-label="Back" title="Back (Esc)">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+              <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round"></path>
+            </svg>
+          </button>
+
+          <div class="pf-title-wrap">
+            <p id="pfTitle" class="pf-title"></p>
+            <span id="pfSleepBadge" class="pf-sleep-badge hidden"></span>
+          </div>
+
+          <div class="pf-top-actions">
+            <div class="pf-pop-wrap">
+              <button id="pfBtnSleep" type="button" class="pf-circle-btn" aria-label="Sleep timer" title="Sleep timer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M21.5 14.0784C20.3003 14.7189 18.9301 15.0821 17.4751 15.0821C12.7491 15.0821 8.91792 11.2509 8.91792 6.52485C8.91792 5.06986 9.28105 3.69968 9.92163 2.5C5.66765 3.49698 2.5 7.31513 2.5 11.8731C2.5 17.1899 6.8101 21.5 12.1269 21.5C16.6849 21.5 20.503 18.3324 21.5 14.0784Z"
+                    stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+                </svg>
+              </button>
+              <div id="pfPopSleep" class="pf-popover top-drop hidden">
+                <div class="pf-pop-title">Sleep Timer</div>
+                <button type="button" data-sleep="0" class="pf-pop-opt pf-sleep-opt"><span>Off</span><span
+                    class="pf-pop-chk">✓</span></button>
+                <button type="button" data-sleep="15" class="pf-pop-opt pf-sleep-opt"><span>15 min</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-sleep="30" class="pf-pop-opt pf-sleep-opt"><span>30 min</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-sleep="45" class="pf-pop-opt pf-sleep-opt"><span>45 min</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-sleep="60" class="pf-pop-opt pf-sleep-opt"><span>60 min</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-sleep="end" class="pf-pop-opt pf-sleep-opt"><span>End of video</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+              </div>
+            </div>
+
+            <button id="pfBtnFraming" type="button" class="pf-circle-btn" aria-label="Picture framing"
+              title="Picture framing">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+                <path d="M3 4V20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                  stroke-width="1.8"></path>
+                <path d="M21 4V20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                  stroke-width="1.8"></path>
+                <path
+                  d="M15.6216 9L16.5002 9.87868C17.5002 10.8787 18.0002 11.3787 18.0002 12C18.0002 12.6213 17.5002 13.1213 16.5002 14.1213L15.6216 15M8.37892 9L7.50024 9.87868C6.50024 10.8787 6.00024 11.3787 6.00024 12C6.00024 12.6213 6.50024 13.1213 7.50024 14.1213L8.37892 15M6.37892 12H17.6216"
+                  stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+              </svg>
+            </button>
+
+            <button id="pfBtnPip" type="button" class="pf-circle-btn" aria-label="Picture in picture"
+              title="Picture in picture">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M11.5 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H14C17.7712 4 19.6569 4 20.8284 5.17157C21.947 6.29018 21.9976 8.05974 21.9999 11.5"
+                  stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+                <path
+                  d="M20.5 14H15.5C14.6716 14 14 14.6716 14 15.5V18.5C14 19.3284 14.6716 20 15.5 20H20.5C21.3284 20 22 19.3284 22 18.5V15.5C22 14.6716 21.3284 14 20.5 14Z"
+                  stroke="currentColor" stroke-width="1.8"></path>
+                <path d="M11 9.5V12C11.0475 12.5744 10.6034 13.0238 10 13H7.5M6 8L10 12" stroke="currentColor"
+                  stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+              </svg>
+            </button>
+
+            <button id="pfBtnLock" type="button" class="pf-circle-btn" aria-label="Lock touch controls"
+              title="Lock touch controls (L)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+                <path d="M12 16.5V14.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"></path>
+                <path
+                  d="M4.2678 18.8447C4.49268 20.515 5.87612 21.8235 7.55965 21.9009C8.97627 21.966 10.4153 22 12 22C13.5847 22 15.0237 21.966 16.4403 21.9009C18.1239 21.8235 19.5073 20.515 19.7322 18.8447C19.8789 17.7547 20 16.6376 20 15.5C20 14.3624 19.8789 13.2453 19.7322 12.1553C19.5073 10.485 18.1239 9.17649 16.4403 9.09909C15.0237 9.03397 13.5847 9 12 9C10.4153 9 8.97627 9.03397 7.55965 9.09909C5.87612 9.17649 4.49268 10.485 4.2678 12.1553C4.12104 13.2453 3.99999 14.3624 3.99999 15.5C3.99999 16.6376 4.12104 17.7547 4.2678 18.8447Z"
+                  stroke="currentColor" stroke-width="1.8"></path>
+                <path d="M7.5 9V6.5C7.5 4.01472 9.51472 2 12 2C14.4853 2 16.5 4.01472 16.5 6.5V9" stroke="currentColor"
+                  stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="pf-hud-bar pf-bottom-bar">
+        <div id="pfScrubber" class="pf-scrubber" role="slider" tabindex="0" aria-label="Seek">
+          <div id="pfScrubPreview" class="pf-scrub-preview tabular-nums hidden">0:00</div>
+          <div class="pf-scrub-track">
+            <div id="pfScrubBuffered" class="pf-scrub-buffered" style="width:0%;"></div>
+            <div id="pfScrubFill" class="pf-scrub-fill" style="width:0%;"></div>
+            <div id="pfScrubThumb" class="pf-scrub-thumb" style="left:0%;"></div>
+          </div>
+        </div>
+
+        <div class="pf-ctrl-row">
+          <button id="pfBtnPlayPause" type="button" class="pf-circle-btn" aria-label="Play / Pause"
+            title="Play / Pause (Space)">
+            <svg id="pfIconPause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1.2"></rect>
+              <rect x="14" y="5" width="4" height="14" rx="1.2"></rect>
+            </svg>
+            <svg id="pfIconPlay" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"
+              style="margin-left:2px;">
+              <path d="M7 5.2v13.6L18.5 12 7 5.2z"></path>
+            </svg>
+          </button>
+
+          <div id="pfVolGroup" class="pf-vol-wrap" role="group" aria-label="Volume controls">
+            <button id="pfBtnMute" type="button" class="pf-circle-btn" aria-label="Volume" title="Mute (M)">
+              <svg id="pfIconVolOn" fill="none" viewBox="0 0 24 24" width="23" height="23">
+                <path fill="currentColor" d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z"></path>
+                <path d="M15.5 9.8a3.4 3.4 0 0 1 0 4.4M18 7.5a7 7 0 0 1 0 9" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round"></path>
+              </svg>
+              <svg id="pfIconVolMuted" class="hidden" fill="none" viewBox="0 0 24 24" width="23" height="23">
+                <path fill="currentColor" d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z"></path>
+                <path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                </path>
+              </svg>
+            </button>
+            <div class="pf-vol-shell">
+              <input id="pfVolSlider" class="pf-vol" type="range" min="0" max="150" step="1" value="100"
+                aria-label="Volume" />
+            </div>
+            <span id="pfVolBoostBadge" class="pf-boost-badge tabular-nums hidden">100%</span>
+          </div>
+
+          <button id="pfBtnTimeToggle" type="button" class="pf-time-btn tabular-nums" title="Show time remaining">
+            0:00 <span class="pf-time-total">/ 0:00</span>
+          </button>
+
+          <div class="pf-right-ctrls">
+            <div class="pf-pop-wrap">
+              <button id="pfBtnQuality" type="button" class="pf-chip-btn" aria-label="Stream info"
+                title="Source &amp; Download">
+                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M21.3175 7.14139L20.8239 6.28479C20.4506 5.63696 20.264 5.31305 19.9464 5.18388C19.6288 5.05472 19.2696 5.15664 18.5513 5.36048L17.3311 5.70418C16.8725 5.80994 16.3913 5.74994 15.9726 5.53479L15.6357 5.34042C15.2766 5.11043 15.0004 4.77133 14.8475 4.37274L14.5136 3.37536C14.294 2.71534 14.1842 2.38533 13.9228 2.19657C13.6615 2.00781 13.3143 2.00781 12.6199 2.00781H11.5051C10.8108 2.00781 10.4636 2.00781 10.2022 2.19657C9.94085 2.38533 9.83106 2.71534 9.61149 3.37536L9.27753 4.37274C9.12465 4.77133 8.84845 5.11043 8.48937 5.34042L8.15249 5.53479C7.73374 5.74994 7.25259 5.80994 6.79398 5.70418L5.57375 5.36048C4.85541 5.15664 4.49625 5.05472 4.17867 5.18388C3.86109 5.31305 3.67445 5.63696 3.30115 6.28479L2.80757 7.14139C2.45766 7.74864 2.2827 8.05227 2.31666 8.37549C2.35061 8.69871 2.58483 8.95918 3.05326 9.48012L4.0843 10.6328C4.3363 10.9518 4.51521 11.5078 4.51521 12.0077C4.51521 12.5078 4.33636 13.0636 4.08433 13.3827L3.05326 14.5354C2.58483 15.0564 2.35062 15.3168 2.31666 15.6401C2.2827 15.9633 2.45766 16.2669 2.80757 16.8741L3.30114 17.7307C3.67443 18.3785 3.86109 18.7025 4.17867 18.8316C4.49625 18.9608 4.85542 18.8589 5.57377 18.655L6.79394 18.3113C7.25263 18.2055 7.73387 18.2656 8.15267 18.4808L8.4895 18.6752C8.84851 18.9052 9.12464 19.2442 9.2775 19.6428L9.61149 20.6403C9.83106 21.3003 9.94085 21.6303 10.2022 21.8191C10.4636 22.0078 10.8108 22.0078 11.5051 22.0078H12.6199C13.3143 22.0078 13.6615 22.0078 13.9228 21.8191C14.1842 21.6303 14.294 21.3003 14.5136 20.6403L14.8476 19.6428C15.0004 19.2442 15.2765 18.9052 15.6356 18.6752L15.9724 18.4808C16.3912 18.2656 16.8724 18.2055 17.3311 18.3113L18.5513 18.655C19.2696 18.8589 19.6288 18.9608 19.9464 18.8316C20.264 18.7025 20.4506 18.3785 20.8239 17.7307L21.3175 16.8741C21.6674 16.2669 21.8423 15.9633 21.8084 15.6401C21.7744 15.3168 21.5402 15.0564 21.0718 14.5354L20.0407 13.3827C19.7887 13.0636 19.6098 12.5078 19.6098 12.0077C19.6098 11.5078 19.7888 10.9518 20.0407 10.6328L21.0718 9.48012C21.5402 8.95918 21.7744 8.69871 21.8084 8.37549C21.8423 8.05227 21.6674 7.74864 21.3175 7.14139Z"
+                    stroke="currentColor" stroke-linecap="round" stroke-width="1.8"></path>
+                  <path
+                    d="M15.5195 12C15.5195 13.933 13.9525 15.5 12.0195 15.5C10.0865 15.5 8.51953 13.933 8.51953 12C8.51953 10.067 10.0865 8.5 12.0195 8.5C13.9525 8.5 15.5195 10.067 15.5195 12Z"
+                    stroke="currentColor" stroke-width="1.8"></path>
+                </svg>
+                <span id="pfQualityBadge" class="pf-chip-label tabular-nums">Direct Play</span>
+              </button>
+              <div id="pfPopQuality" class="pf-popover bottom-drop hidden" style="width:225px;padding:10px;">
+                <div class="pf-pop-title" style="padding:0 0 6px;">Source Stream</div>
+                <div style="font-weight:600;">Direct Play (HTTP 206)</div>
+                <div id="pfQualityMeta" style="color:rgba(255,255,255,0.62);margin:4px 0 10px;">Detecting metadata…
+                </div>
+                <a id="pfDownloadLink" href="#" download class="btn-primary"
+                  style="display:block;text-align:center;width:100%;">Download Original</a>
+              </div>
+            </div>
+
+            <div class="pf-pop-wrap">
+              <button id="pfBtnSpeed" type="button" class="pf-chip-btn" aria-label="Playback speed"
+                title="Playback speed">
+                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="18" r="3" stroke="currentColor" stroke-width="1.8"></circle>
+                  <path d="M12 15V10" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"></path>
+                  <path d="M22 13C22 7.47715 17.5228 3 12 3C6.47715 3 2 7.47715 2 13" stroke="currentColor"
+                    stroke-linecap="round" stroke-width="1.8"></path>
+                </svg>
+                <span id="pfSpeedLabel" class="pf-chip-label tabular-nums">Speed</span>
+              </button>
+              <div id="pfPopSpeed" class="pf-popover bottom-drop hidden" style="width:132px;">
+                <div class="pf-pop-title">Speed</div>
+                <button type="button" data-speed="0.5" class="pf-pop-opt pf-speed-opt"><span>0.5×</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-speed="0.75" class="pf-pop-opt pf-speed-opt"><span>0.75×</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-speed="1" class="pf-pop-opt pf-speed-opt"><span>1×</span><span
+                    class="pf-pop-chk">✓</span></button>
+                <button type="button" data-speed="1.25" class="pf-pop-opt pf-speed-opt"><span>1.25×</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-speed="1.5" class="pf-pop-opt pf-speed-opt"><span>1.5×</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+                <button type="button" data-speed="2" class="pf-pop-opt pf-speed-opt"><span>2×</span><span
+                    class="pf-pop-chk hidden">✓</span></button>
+              </div>
+            </div>
+
+            <div class="pf-pop-wrap">
+              <button id="pfBtnAudio" type="button" class="pf-chip-btn" aria-label="Audio track" title="Audio track">
+                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M20.0849 17C20.5849 15.5 21 13.4368 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 13.4368 3.41512 15.5 3.91512 17"
+                    stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+                  <path
+                    d="M8.97651 19.6043L7.23857 14.6127C7.05341 14.1466 6.4617 13.9131 5.97493 14.0297C4.46441 14.5333 3.6462 16.1718 4.14742 17.6895L4.58543 19.0158C5.08664 20.5334 6.71747 21.3555 8.22799 20.8519C8.68896 20.6556 9.10449 20.0897 8.97651 19.6043Z"
+                    stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+                  <path
+                    d="M15.0235 19.6043L16.7614 14.6127C16.9466 14.1466 17.5383 13.9131 18.0251 14.0297C19.5356 14.5333 20.3538 16.1718 19.8526 17.6895L19.4146 19.0158C18.9134 20.5334 17.2825 21.3555 15.772 20.8519C15.311 20.6556 14.8955 20.0897 15.0235 19.6043Z"
+                    stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+                </svg>
+                <span class="pf-chip-label">Audio</span>
+              </button>
+              <div id="pfPopAudio" class="pf-popover bottom-drop hidden" style="width:225px;padding:8px;">
+                <div class="pf-pop-title" style="padding:2px 6px 6px;">Audio Track</div>
+                <div id="pfAudioList"></div>
+              </div>
+            </div>
+
+            <div class="pf-pop-wrap">
+              <button id="pfBtnSubs" type="button" class="pf-chip-btn" aria-label="Subtitles" title="Subtitles (C)">
+                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12Z"
+                    stroke="currentColor" stroke-width="1.8"></path>
+                  <path d="M18 18H10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="1.8"></path>
+                  <path d="M18 14H15M12 14H10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="1.8"></path>
+                </svg>
+                <span class="pf-chip-label">Subtitles</span>
+              </button>
+              <div id="pfPopSubs" class="pf-popover bottom-drop hidden" style="width:225px;">
+                <div class="pf-pop-title">Subtitles</div>
+                <div id="pfSubTracksList"></div>
+                <div style="border-top:1px solid rgba(255,255,255,0.1);margin:4px 0;"></div>
+                <button id="pfBtnImportSub" type="button" class="pf-pop-opt">+ Import .srt / .vtt…</button>
+              </div>
+            </div>
+
+            <button id="pfBtnFullscreen" type="button" class="pf-circle-btn" style="width:40px;height:40px;"
+              aria-label="Fullscreen" title="Fullscreen (F)">
+              <svg id="pfIconFsEnter" viewBox="0 0 24 24" width="21" height="21" fill="none">
+                <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path>
+              </svg>
+              <svg id="pfIconFsExit" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="none">
+                <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const appShell = document.getElementById('appShell');
+      const audioPlayer = document.getElementById('globalAudioPlayer');
+
+      const state = {
+        tab: 'files',
+        shares: [],
+        shareId: null,
+        path: '',
+        browseItems: [],
+        videoItems: [],
+        musicItems: [],
+        photoItems: [],
+        sort: 'name_asc',
+        search: '',
+        viewMode: localStorage.getItem('orbit_view_mode') || 'list',
+        likedSongs: safeJsonParse(localStorage.getItem('media_liked_songs'), []),
+        playlists: safeJsonParse(localStorage.getItem('media_playlists'), {}),
+        playlistView: 'all',
+        musicQueue: [],
+        musicIndex: -1,
+        isShuffle: false,
+        repeatMode: 0,
+        selectedTrackForPlaylist: null,
+        photoIndex: -1,
+        slideshowTimer: null,
+        tmdbConfigured: false,
+        tmdbByFileId: {},
+        tmdbPendingIds: new Set(),
+        tmdbFixItem: null,
+        activeDetailsItem: null
+      };
+
+      const pfOverlay = document.getElementById('pfOverlay');
+      const pfVideo = document.getElementById('pfVideo');
+      const pfSurface = document.getElementById('pfSurface');
+      const pfScrubber = document.getElementById('pfScrubber');
+      const pfScrubFill = document.getElementById('pfScrubFill');
+      const pfScrubBuffered = document.getElementById('pfScrubBuffered');
+      const pfScrubThumb = document.getElementById('pfScrubThumb');
+      const pfScrubPreview = document.getElementById('pfScrubPreview');
+      const pfVolGroup = document.getElementById('pfVolGroup');
+      const pfVolSlider = document.getElementById('pfVolSlider');
+      const pfVolBoostBadge = document.getElementById('pfVolBoostBadge');
+      const pfToast = document.getElementById('pfToast');
+      const pfCenterPlay = document.getElementById('pfCenterPlay');
+      const pfCenterSpinner = document.getElementById('pfCenterSpinner');
+
+      const pfPopups = {
+        sleep: document.getElementById('pfPopSleep'),
+        quality: document.getElementById('pfPopQuality'),
+        speed: document.getElementById('pfPopSpeed'),
+        audio: document.getElementById('pfPopAudio'),
+        subs: document.getElementById('pfPopSubs')
+      };
+
+      const FRAMING_MODES = [
+        { fit: 'contain', label: 'Best Fit' },
+        { fit: 'cover', label: 'Fill (Crop)' },
+        { fit: 'fill', label: 'Stretch' }
+      ];
+
+      const pf = {
+        open: false,
+        item: null,
+        framingIdx: 0,
+        locked: false,
+        showRemaining: false,
+        volPercent: 100,
+        muted: false,
+        sleepTimerId: null,
+        sleepMode: '0',
+        openPopup: null,
+        scrubbing: false,
+        hudTimer: null,
+        toastTimer: null,
+        clickTimer: null,
+        audioCtx: null,
+        gainNode: null,
+        subTracks: [],
+        activeSubIdx: -1,
+        blobUrls: [],
+        remoteSubTracks: [],
+        loadedTrackIdxById: {},
+        extractingSubId: null,
+        activeRemoteSubId: null,
+        sessionId: 0,
+        subAbortController: null,
+        resumeMetaHandler: null
+      };
+
+      function safeJsonParse(raw, fallback) {
+        try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+      }
+
+      function navStateEquals(a, b) {
+        if (!a || !b) return false;
+        return a.kind === b.kind &&
+          a.tab === b.tab &&
+          a.shareId === b.shareId &&
+          (a.path || '') === (b.path || '') &&
+          a.overlay === b.overlay &&
+          a.modalId === b.modalId;
+      }
+
+      function currentViewNavState() {
+        return {
+          kind: 'view',
+          tab: state.tab,
+          shareId: state.shareId,
+          path: state.path || ''
+        };
+      }
+
+      function syncHistory(nextState, mode = 'push') {
+        if (mode === 'none') return;
+        if (mode === 'replace') {
+          history.replaceState(nextState, '');
+          return;
+        }
+        if (mode === 'push' && !navStateEquals(history.state, nextState)) {
+          history.pushState(nextState, '');
+        }
+      }
+
+      function isModalOpen(id) {
+        const el = document.getElementById(id);
+        return !!(el && el.classList.contains('open'));
+      }
+
+      function openModalWithHistory(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('open');
+        syncHistory({ kind: 'overlay', overlay: 'modal', modalId: id }, 'push');
+      }
+
+      function closeModalWithHistory(id, fromPopstate = false) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+        if (!fromPopstate && history.state?.kind === 'overlay' && history.state?.overlay === 'modal' && history.state?.modalId === id) {
+          history.back();
+        }
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        return parseFloat((bytes / Math.pow(1024, i)).toFixed(1)) + ' ' + units[i];
+      }
+
+      function formatClock(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const s = Math.floor(sec);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const pad = (n) => (n < 10 ? '0' + n : '' + n);
+        return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
+      }
+
+      function getStem(filename) {
+        const idx = filename.lastIndexOf('.');
+        return (idx > 0 ? filename.slice(0, idx) : filename).toLowerCase();
+      }
+
+      function getExt(filename) {
+        const idx = filename.lastIndexOf('.');
+        return idx >= 0 ? filename.slice(idx + 1).toLowerCase() : '';
+      }
+
+      function findSiblingSubtitle(videoItem, items) {
+        if (!videoItem || !Array.isArray(items)) return null;
+        const stem = getStem(videoItem.name);
+        return items.find((it) => {
+          if (it.isDirectory) return false;
+          const ext = getExt(it.name);
+          return (ext === 'vtt' || ext === 'srt') && getStem(it.name) === stem;
+        }) || null;
+      }
+
+      let appToastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('appToast');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(appToastTimer);
+        appToastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1600);
+      }
+
+      // SVG Icons
+      function getFileIconSvg(item) {
+        if (item.isDirectory) {
+          return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--accent)"><path d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6l1.3 1.4H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+        }
+        const m = (item.mimeType || '').toLowerCase();
+        if (m.startsWith('video/')) {
+          return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--accent)"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.5l5 2.5-5 2.5v-5z" fill="currentColor"/></svg>';
+        }
+        if (m.startsWith('audio/')) {
+          return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:#34d399"><path d="M9 18V6.5l10-2V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>';
+        }
+        if (m.startsWith('image/')) {
+          return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:#fbbf24"><rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/><path d="M4 17l5-4.5 3.5 3 4-4 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--fg-soft)"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+      }
+
+      // Theme & Accent Persistence
+      function applyTheme(theme) {
+        appShell.setAttribute('data-theme', theme);
+        localStorage.setItem('orbit_theme', theme);
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconSun').classList.toggle('hidden', theme !== 'light');
+      }
+
+      function applyAccent(accent) {
+        appShell.setAttribute('data-accent', accent);
+        localStorage.setItem('orbit_accent', accent);
+        document.querySelectorAll('.accent-dot').forEach((d) => {
+          d.classList.toggle('active', d.dataset.accentPick === accent);
+        });
+      }
+
+      // Server Status (Device Name Header Badge & TMDB status)
+      async function loadServerStatus() {
+        const el = document.getElementById('deviceBadgeText');
+        try {
+          const res = await fetch('/api/status');
+          if (!res.ok) throw new Error('Status failed');
+          const status = await res.json();
+          el.textContent = status.deviceName || status.serverName || 'Online';
+          state.tmdbConfigured = !!status.tmdbConfigured;
+          if (state.tmdbConfigured) {
+            const last = safeJsonParse(localStorage.getItem('orbit_last_watched'), null);
+            if (last && last.fileId) fetchTmdbForItem(last);
+            if (Array.isArray(state.browseItems) && state.browseItems.length > 0) {
+              enqueueTmdbLookups(state.browseItems.filter(isVideoItem));
+            }
+            if (Array.isArray(state.videoItems) && state.videoItems.length > 0) {
+              enqueueTmdbLookups(state.videoItems);
+            }
+          }
+        } catch (_) {
+          el.textContent = 'Online';
+        }
+      }
+
+      // Tabs
+      function switchTab(tab, historyMode = 'push') {
+        state.tab = tab;
+        document.querySelectorAll('.nav-tab').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tab);
+        });
+        document.getElementById('tabFiles').classList.toggle('hidden', tab !== 'files');
+        document.getElementById('tabVideos').classList.toggle('hidden', tab !== 'videos');
+        document.getElementById('tabMusic').classList.toggle('hidden', tab !== 'music');
+        document.getElementById('tabPhotos').classList.toggle('hidden', tab !== 'photos');
+        document.getElementById('viewModeGroup').classList.toggle('hidden', tab !== 'files');
+
+        document.getElementById('searchInput').value = '';
+        state.search = '';
+        document.getElementById('btnClearSearch').classList.add('hidden');
+        syncHistory(currentViewNavState(), historyMode);
+
+        if (tab === 'videos' && state.videoItems.length === 0) loadMediaCategory('videos');
+        if (tab === 'music') {
+          if (state.musicItems.length === 0) loadMediaCategory('audio');
+          else { renderPlaylistPills(); renderCurrentMusicView(); }
+        }
+        if (tab === 'photos' && state.photoItems.length === 0) loadMediaCategory('photos');
+      }
+
+      // Shares & File Explorer
+      async function loadShares() {
+        try {
+          const res = await fetch('/api/shares');
+          state.shares = await res.json();
+          document.getElementById('sharesCountText').textContent = `${state.shares.length} active`;
+          renderSharesSidebar();
+          if (state.shares.length > 0) {
+            await selectShare(state.shares[0].id, 'replace');
+          } else {
+            syncHistory(currentViewNavState(), 'replace');
+            document.getElementById('explorerContainer').innerHTML =
+              '<div class="file-list-card"><div class="empty-state">No shared folders configured. Add a folder in Orbit Files on the host device.</div></div>';
+          }
+        } catch (err) {
+          syncHistory(currentViewNavState(), 'replace');
+          document.getElementById('explorerContainer').innerHTML =
+            `<div class="file-list-card"><div class="empty-state">Could not load shares: ${escapeHtml(err.message)}</div></div>`;
+        }
+      }
+
+      function renderSharesSidebar() {
+        const el = document.getElementById('sharesSidebar');
+        el.innerHTML = state.shares.map((s) => `
+          <button type="button" data-share-id="${escapeHtml(s.id)}" class="share-item ${s.id === state.shareId ? 'active' : ''}">
+            <span class="share-item-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6l1.3 1.4H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              <span class="share-item-name">${escapeHtml(s.name)}</span>
+            </span>
+          </button>
+        `).join('');
+        el.querySelectorAll('.share-item').forEach((btn) => {
+          btn.addEventListener('click', () => selectShare(btn.dataset.shareId));
+        });
+      }
+
+      async function selectShare(shareId, historyMode = 'push') {
+        state.shareId = shareId;
+        state.path = '';
+        renderSharesSidebar();
+        await loadDirectory('', historyMode);
+      }
+
+      async function loadDirectory(path, historyMode = 'push') {
+        state.path = path;
+        syncHistory(currentViewNavState(), historyMode);
+        renderBreadcrumbs();
+        const container = document.getElementById('explorerContainer');
+        container.innerHTML = '<div class="file-list-card"><div class="empty-state">Loading directory…</div></div>';
+        try {
+          const res = await fetch(`/api/shares/${encodeURIComponent(state.shareId)}/browse?path=${encodeURIComponent(path)}`);
+          if (!res.ok) throw new Error('Folder access failed');
+          state.browseItems = await res.json();
+          renderExplorer();
+          if (state.tmdbConfigured) {
+            enqueueTmdbLookups(state.browseItems.filter(isVideoItem));
+          }
+        } catch (err) {
+          container.innerHTML = `<div class="file-list-card"><div class="empty-state">Failed to load directory: ${escapeHtml(err.message)}</div></div>`;
+        }
+      }
+
+      function renderBreadcrumbs() {
+        const share = state.shares.find((s) => s.id === state.shareId);
+        const shareName = share ? share.name : 'Root';
+        const bcEl = document.getElementById('breadcrumbs');
+        const upBtn = document.getElementById('btnDirBack');
+        upBtn.classList.toggle('hidden', !state.path);
+
+        let html = `<button type="button" data-bc="" class="bc-link">${escapeHtml(shareName)}</button>`;
+        if (state.path) {
+          const parts = state.path.split('/').filter(Boolean);
+          let acc = '';
+          parts.forEach((p, idx) => {
+            acc = acc ? `${acc}/${p}` : p;
+            html += '<span class="bc-sep">/</span>';
+            if (idx === parts.length - 1) {
+              html += `<span style="font-weight:600;">${escapeHtml(p)}</span>`;
+            } else {
+              html += `<button type="button" data-bc="${escapeHtml(acc)}" class="bc-link">${escapeHtml(p)}</button>`;
+            }
+          });
+        }
+        bcEl.innerHTML = html;
+        bcEl.querySelectorAll('.bc-link').forEach((btn) => {
+          btn.addEventListener('click', () => loadDirectory(btn.dataset.bc));
+        });
+      }
+
+      function sortItems(items) {
+        return [...items].sort((a, b) => {
+          if (a.isDirectory && !b.isDirectory) return -1;
+          if (!a.isDirectory && b.isDirectory) return 1;
+          if (state.sort === 'name_asc') return a.name.localeCompare(b.name);
+          if (state.sort === 'name_desc') return b.name.localeCompare(a.name);
+          if (state.sort === 'size_desc') return (b.size || 0) - (a.size || 0);
+          if (state.sort === 'size_asc') return (a.size || 0) - (b.size || 0);
+          if (state.sort === 'date_desc') return (b.lastModified || 0) - (a.lastModified || 0);
+          return 0;
+        });
+      }
+
+      function getSavedProgressPct(fileId) {
+        const pos = parseFloat(localStorage.getItem('video_pos_' + fileId) || '0');
+        const dur = parseFloat(localStorage.getItem('video_dur_' + fileId) || '0');
+        if (pos > 5 && dur > 0) return Math.min(100, Math.round((pos / dur) * 100));
+        return 0;
+      }
+
+      function isVideoItem(item) {
+        return !!(item && !item.isDirectory && (item.mimeType || '').toLowerCase().startsWith('video/'));
+      }
+
+      function renderExplorer() {
+        const q = state.search.trim().toLowerCase();
+        const items = sortItems(state.browseItems.filter((it) => {
+          if (!q) return true;
+          const meta = state.tmdbByFileId[it.fileId];
+          return it.name.toLowerCase().includes(q) || (meta && meta.title && meta.title.toLowerCase().includes(q));
+        }));
+        document.getElementById('folderSummary').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+        const container = document.getElementById('explorerContainer');
+
+        if (items.length === 0) {
+          container.innerHTML = '<div class="file-list-card"><div class="empty-state">This folder has no matching items.</div></div>';
+          return;
+        }
+
+        if (state.viewMode === 'list') {
+          container.innerHTML = `<div class="file-list-card">${items.map((item, idx) => {
+            const mime = item.mimeType || '';
+            const isVideo = !item.isDirectory && mime.startsWith('video/');
+            const isAudio = !item.isDirectory && mime.startsWith('audio/');
+            const isPhoto = !item.isDirectory && mime.startsWith('image/');
+            const hasSubs = isVideo && !!findSiblingSubtitle(item, state.browseItems);
+            const pct = isVideo ? getSavedProgressPct(item.fileId) : 0;
+            const meta = isVideo ? state.tmdbByFileId[item.fileId] : null;
+            const matched = !!(meta && meta.matched && meta.title);
+            const artSrc = matched ? (meta.backdropUrl || meta.posterUrl) : '';
+            const displayName = matched ? (meta.year ? `${meta.title} (${meta.year})` : meta.title) : item.name;
+            const ratingTxt = matched && meta.rating ? `★ ${Number(meta.rating).toFixed(1)}` : '';
+            const iconBox = artSrc
+              ? `<div class="file-icon-box" style="width:48px;height:32px;overflow:hidden;position:relative;padding:0;"><img src="${artSrc}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'" /></div>`
+              : `<div class="file-icon-box">${getFileIconSvg(item)}</div>`;
+            const actLabel = isVideo ? 'Stream' : (isAudio ? 'Play' : (isPhoto ? 'View' : ''));
+            return `
+              <div class="file-row" data-row-idx="${idx}">
+                <div class="file-row-left">
+                  ${iconBox}
+                  <div class="file-text">
+                    <div class="file-name-line">
+                      <span class="file-name">${escapeHtml(displayName)}</span>
+                      ${ratingTxt ? `<span class="cc-pill" style="background:rgba(251,191,36,0.16);color:#fbbf24;">${escapeHtml(ratingTxt)}</span>` : ''}
+                      ${hasSubs ? '<span class="cc-pill">CC</span>' : ''}
+                    </div>
+                    <div class="file-sub-line">
+                      <span class="tabular-nums">${item.isDirectory ? 'Folder' : formatBytes(item.size)}</span>
+                      ${!item.isDirectory && mime ? `<span>· ${escapeHtml(mime)}</span>` : ''}
+                      ${pct > 0 ? `<span class="mini-progress"><span class="mini-progress-fill" style="display:block;width:${pct}%;"></span></span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="file-actions">
+                  ${actLabel ? `<button type="button" data-act="open" data-idx="${idx}" class="btn-pill">${actLabel}</button>` : ''}
+                  ${isAudio ? `<button type="button" data-act="playlist" data-idx="${idx}" class="btn-ghost" title="Add to playlist">+</button>` : ''}
+                  ${!item.isDirectory ? `<a data-act="dl" href="${item.downloadUrl}" download="${escapeHtml(item.name)}" class="btn-ghost" title="Download"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}
+                  ${!item.isDirectory ? `<button type="button" data-act="info" data-idx="${idx}" class="btn-ghost" title="Details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}</div>`;
+        } else {
+          container.innerHTML = `<div class="explorer-grid">${items.map((item, idx) => {
+            const mime = item.mimeType || '';
+            const isVideo = !item.isDirectory && mime.startsWith('video/');
+            const hasSubs = isVideo && !!findSiblingSubtitle(item, state.browseItems);
+            const pct = isVideo ? getSavedProgressPct(item.fileId) : 0;
+            const ext = getExt(item.name).toUpperCase();
+            const meta = isVideo ? state.tmdbByFileId[item.fileId] : null;
+            const matched = !!(meta && meta.matched && meta.title);
+            const artSrc = matched ? (meta.backdropUrl || meta.posterUrl) : '';
+            const displayName = matched ? (meta.year ? `${meta.title} (${meta.year})` : meta.title) : item.name;
+            const ratingTxt = matched && meta.rating ? `★ ${Number(meta.rating).toFixed(1)}` : '';
+            return `
+              <div class="grid-item-card" data-row-idx="${idx}">
+                <div class="grid-thumb" style="${artSrc ? 'height:124px;' : ''}">
+                  ${artSrc
+                ? `<img src="${artSrc}" class="cinema-art" alt="" loading="lazy" onerror="this.style.display='none'" /><div class="cinema-thumb-scrim"></div><div class="cinema-play-circle" style="position:relative;z-index:2;width:36px;height:36px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.5v13l10.5-6.5L8 5.5z"/></svg></div>`
+                : getFileIconSvg(item)}
+                  ${!item.isDirectory && ext ? `<span class="badge-overlay" style="right:8px;z-index:2;">${escapeHtml(ext)}</span>` : ''}
+                  ${ratingTxt ? `<span class="tmdb-rating-badge" style="top:8px;left:8px;right:auto;z-index:2;">${escapeHtml(ratingTxt)}</span>` : ''}
+                  ${hasSubs ? `<span class="badge-overlay" style="left:8px;${ratingTxt ? 'bottom:8px;top:auto;' : ''}color:var(--accent);z-index:2;">CC</span>` : ''}
+                  ${pct > 0 ? `<div class="progress-track" style="z-index:2;"><div class="progress-fill" style="width:${pct}%;"></div></div>` : ''}
+                </div>
+                <div style="min-width:0;">
+                  <div class="file-name">${escapeHtml(displayName)}</div>
+                  <div class="file-sub-line" style="justify-content:space-between;">
+                    <span class="tabular-nums">${item.isDirectory ? 'Folder' : formatBytes(item.size)}</span>
+                    ${!item.isDirectory ? `<button type="button" data-act="info" data-idx="${idx}" style="color:var(--accent);font-weight:600;">Details</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}</div>`;
+        }
+
+        container.querySelectorAll('[data-row-idx]').forEach((row) => {
+          const item = items[parseInt(row.dataset.rowIdx, 10)];
+          row.addEventListener('click', (e) => {
+            const actBtn = e.target.closest('[data-act]');
+            if (actBtn) {
+              const act = actBtn.dataset.act;
+              if (act === 'dl') { e.stopPropagation(); return; }
+              e.stopPropagation();
+              if (act === 'info') { openDetailsDrawer(item); return; }
+              if (act === 'playlist') { openAddToPlaylistModal(item); return; }
+              if (act === 'open') { handleFileActivation(item, state.browseItems); return; }
+            }
+            handleFileActivation(item, state.browseItems);
+          });
+        });
+      }
+
+      function handleFileActivation(item, contextItems, replaceOverlayHistory = false) {
+        if (!item) return;
+        if (item.isDirectory) {
+          loadDirectory(item.relativePath || '', 'push');
+          return;
+        }
+        const mime = (item.mimeType || '').toLowerCase();
+        if (mime.startsWith('video/')) {
+          const subItem = findSiblingSubtitle(item, contextItems);
+          openVideoPlayer(item, subItem, replaceOverlayHistory);
+        } else if (mime.startsWith('audio/')) {
+          state.musicQueue = [item];
+          playMusicAtIndex(0);
+        } else if (mime.startsWith('image/')) {
+          const idx = state.photoItems.findIndex((p) => p.fileId === item.fileId);
+          if (idx >= 0) openPhotoLightbox(idx, replaceOverlayHistory);
+          else {
+            state.photoItems = [item];
+            openPhotoLightbox(0, replaceOverlayHistory);
+          }
+        } else {
+          openDetailsDrawer(item);
+        }
+      }
+
+      // Continue Watching Card
+      function renderContinueWatching() {
+        const card = document.getElementById('continueWatchingCard');
+        const last = safeJsonParse(localStorage.getItem('orbit_last_watched'), null);
+        if (!last || !last.fileId || !last.streamUrl) {
+          card.classList.add('hidden');
+          return;
+        }
+        const pos = parseFloat(localStorage.getItem('video_pos_' + last.fileId) || '0');
+        if (pos <= 5) {
+          card.classList.add('hidden');
+          return;
+        }
+        const dur = parseFloat(localStorage.getItem('video_dur_' + last.fileId) || last.duration || '0');
+        const pct = dur > 0 ? Math.min(100, Math.round((pos / dur) * 100)) : 25;
+        const meta = state.tmdbByFileId[last.fileId];
+        const displayTitle = (meta && meta.matched && meta.title) ? (meta.year ? `${meta.title} (${meta.year})` : meta.title) : last.name;
+        const thumbImg = document.getElementById('cwThumbImg');
+        const artSrc = meta && meta.matched ? (meta.backdropUrl || meta.posterUrl) : '';
+        if (artSrc) {
+          thumbImg.src = artSrc;
+          thumbImg.classList.remove('hidden');
+        } else {
+          thumbImg.removeAttribute('src');
+          thumbImg.classList.add('hidden');
+        }
+        document.getElementById('cwTitle').textContent = displayTitle;
+        document.getElementById('cwSub').textContent = `${last.shareName || 'Shared'} · Resume at ${formatClock(pos)}`;
+        document.getElementById('cwTimeTag').textContent = dur > 0 ? `${formatClock(Math.max(0, dur - pos))} left` : formatClock(pos);
+        document.getElementById('cwProgressBar').style.width = `${Math.max(4, pct)}%`;
+        document.getElementById('btnContinueCard').onclick = () => openVideoPlayer(last, null);
+        card.classList.remove('hidden');
+      }
+
+      // Details Drawer
+      function openDetailsDrawer(item) {
+        state.activeDetailsItem = item;
+        const body = document.getElementById('detailsBody');
+        const fullUrl = new URL(item.streamUrl, window.location.origin).href;
+        const mime = item.mimeType || 'application/octet-stream';
+        const isVideo = mime.startsWith('video/');
+        const isPlayable = isVideo || mime.startsWith('audio/') || mime.startsWith('image/');
+        body.innerHTML = `
+          <div style="border-radius:12px;border:1px solid var(--line);background:var(--surf-2);padding:12px;display:flex;align-items:center;gap:10px;">
+            <div class="file-icon-box" style="background:var(--surf-1);">${getFileIconSvg(item)}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:600;word-break:break-all;">${escapeHtml(item.name)}</div>
+              <div style="font-size:11px;color:var(--fg-muted);">${escapeHtml(mime)}</div>
+            </div>
+          </div>
+          ${isVideo && state.tmdbConfigured ? '<div id="detailsTmdbBox" style="border-radius:12px;border:1px solid var(--line);background:var(--surf-2);padding:12px;"></div>' : ''}
+          <div style="border-radius:12px;border:1px solid var(--line);background:var(--surf-0);padding:12px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--fg-muted);">Size</span><span class="tabular-nums">${formatBytes(item.size)}</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--fg-muted);">Share</span><span>${escapeHtml(item.shareName || '')}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--fg-muted);">Path</span><span style="text-align:right;word-break:break-all;">${escapeHtml(item.relativePath || item.name)}</span></div>
+            <div style="border-top:1px solid var(--line);padding-top:8px;">
+              <div style="color:var(--fg-muted);margin-bottom:4px;">Direct HTTP 206 URL</div>
+              <div style="font-family:monospace;font-size:11px;color:var(--accent);word-break:break-all;">${escapeHtml(fullUrl)}</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${isPlayable ? '<button id="drawerPlayBtn" type="button" class="btn-primary" style="width:100%;">Open / Stream</button>' : ''}
+            <a href="${item.downloadUrl}" download="${escapeHtml(item.name)}" class="btn-secondary" style="text-align:center;">Download File</a>
+            <button id="drawerCopyUrlBtn" type="button" class="btn-secondary" style="width:100%;">Copy Stream URL</button>
+          </div>
+        `;
+        const playBtn = document.getElementById('drawerPlayBtn');
+        if (playBtn) {
+          playBtn.onclick = () => { closeDetailsDrawer(true); handleFileActivation(item, state.browseItems, true); };
+        }
+        document.getElementById('drawerCopyUrlBtn').onclick = () => {
+          navigator.clipboard?.writeText(fullUrl).then(() => showToast('Stream URL copied')).catch(() => showToast(fullUrl));
+        };
+        if (isVideo && state.tmdbConfigured) {
+          renderDetailsTmdbBox(item);
+          if (!state.tmdbByFileId[item.fileId]) {
+            fetchTmdbForItem(item);
+          }
+        }
+        document.getElementById('detailsBackdrop').classList.remove('hidden');
+        document.getElementById('detailsDrawer').classList.remove('hidden');
+        syncHistory({ kind: 'overlay', overlay: 'details' }, 'push');
+      }
+
+      function closeDetailsDrawer(fromPopstate = false) {
+        state.activeDetailsItem = null;
+        document.getElementById('detailsBackdrop').classList.add('hidden');
+        document.getElementById('detailsDrawer').classList.add('hidden');
+        if (!fromPopstate && history.state?.kind === 'overlay' && history.state?.overlay === 'details') {
+          history.back();
+        }
+      }
+
+      function renderDetailsTmdbBox(item) {
+        const box = document.getElementById('detailsTmdbBox');
+        if (!box || !item) return;
+        const meta = state.tmdbByFileId[item.fileId];
+        if (!meta) {
+          box.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="color:var(--fg-muted);">Looking up TMDB metadata…</span>
+              <button id="btnDrawerFixTmdb" type="button" class="btn-pill">Match Manually</button>
+            </div>`;
+        } else if (meta.matched) {
+          const subLine = [
+            meta.year ? String(meta.year) : '',
+            meta.rating ? `★ ${Number(meta.rating).toFixed(1)}` : '',
+            (meta.genres || []).slice(0, 2).join(', ')
+          ].filter(Boolean).join(' · ');
+          box.innerHTML = `
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              ${meta.posterUrl ? `<img src="${meta.posterUrl}" alt="" style="width:54px;height:80px;border-radius:8px;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none'" />` : ''}
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:700;">${escapeHtml(meta.title)}</div>
+                ${subLine ? `<div style="font-size:11px;color:var(--accent);margin-top:2px;">${escapeHtml(subLine)}</div>` : ''}
+                ${meta.overview ? `<div style="font-size:11px;color:var(--fg-soft);margin-top:5px;line-height:1.4;">${escapeHtml(meta.overview)}</div>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+              <button id="btnDrawerFixTmdb" type="button" class="btn-secondary" style="padding:5px 10px;">Fix Match</button>
+            </div>`;
+        } else {
+          box.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="color:var(--fg-muted);">No automatic TMDB match found.</span>
+              <button id="btnDrawerFixTmdb" type="button" class="btn-pill">Match with TMDB</button>
+            </div>`;
+        }
+        const fixBtn = document.getElementById('btnDrawerFixTmdb');
+        if (fixBtn) fixBtn.onclick = () => openTmdbFixModal(item);
+      }
+
+      let tmdbRefreshTimer = null;
+      function scheduleTmdbUiRefresh() {
+        clearTimeout(tmdbRefreshTimer);
+        tmdbRefreshTimer = setTimeout(() => {
+          if (state.tab === 'files') renderExplorer();
+          if (state.tab === 'videos') renderVideosGrid();
+          renderContinueWatching();
+          if (state.activeDetailsItem && !document.getElementById('detailsDrawer').classList.contains('hidden')) {
+            renderDetailsTmdbBox(state.activeDetailsItem);
+          }
+        }, 120);
+      }
+
+      async function fetchTmdbForItem(item) {
+        if (!state.tmdbConfigured || !item || !item.shareId || !item.relativePath) return null;
+        if (state.tmdbByFileId[item.fileId]) return state.tmdbByFileId[item.fileId];
+        if (state.tmdbPendingIds.has(item.fileId)) return null;
+        state.tmdbPendingIds.add(item.fileId);
+        try {
+          const res = await fetch(`/api/tmdb/lookup?shareId=${encodeURIComponent(item.shareId)}&path=${encodeURIComponent(item.relativePath)}`);
+          if (!res.ok) return null;
+          const data = await res.json();
+          state.tmdbByFileId[item.fileId] = data;
+          scheduleTmdbUiRefresh();
+          return data;
+        } catch (_) {
+          return null;
+        } finally {
+          state.tmdbPendingIds.delete(item.fileId);
+        }
+      }
+
+      function enqueueTmdbLookups(videoItems) {
+        if (!state.tmdbConfigured || !Array.isArray(videoItems) || videoItems.length === 0) return;
+        const queue = videoItems.filter((v) => !state.tmdbByFileId[v.fileId] && !state.tmdbPendingIds.has(v.fileId));
+        if (queue.length === 0) return;
+        const workers = Math.min(4, queue.length);
+        let cursor = 0;
+        for (let w = 0; w < workers; w++) {
+          (async () => {
+            while (cursor < queue.length && state.tmdbConfigured) {
+              const next = queue[cursor++];
+              await fetchTmdbForItem(next);
+            }
+          })();
+        }
+      }
+
+      function openTmdbFixModal(item) {
+        if (!item) return;
+        state.tmdbFixItem = item;
+        const existing = state.tmdbByFileId[item.fileId];
+        const initialQuery = (existing && existing.parsedTitle) || (existing && existing.title) || item.name.replace(/\.[^.]+$/, '');
+        document.getElementById('tmdbFixFileName').textContent = item.name;
+        document.getElementById('tmdbFixQueryInput').value = initialQuery;
+        document.getElementById('tmdbFixTypeSelect').value = (existing && existing.mediaType === 'tv') ? 'tv' : 'multi';
+        openModalWithHistory('tmdbFixModal');
+        runTmdbFixSearch();
+      }
+
+      async function runTmdbFixSearch() {
+        const q = document.getElementById('tmdbFixQueryInput').value.trim();
+        const type = document.getElementById('tmdbFixTypeSelect').value;
+        const resBox = document.getElementById('tmdbFixResults');
+        if (!q) {
+          resBox.innerHTML = '<div style="font-size:12px;color:var(--fg-muted);padding:8px 0;">Type a movie or TV show title to search.</div>';
+          return;
+        }
+        resBox.innerHTML = '<div style="font-size:12px;color:var(--fg-muted);padding:12px 0;">Searching TMDB…</div>';
+        try {
+          const res = await fetch(`/api/tmdb/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}`);
+          const list = await res.json();
+          if (!Array.isArray(list) || list.length === 0) {
+            resBox.innerHTML = '<div style="font-size:12px;color:var(--fg-muted);padding:12px 0;">No TMDB results found. Try a shorter title.</div>';
+            return;
+          }
+          resBox.innerHTML = list.map((c, idx) => `
+            <button type="button" data-tmdb-cand="${idx}" class="tmdb-search-item">
+              ${c.posterUrl ? `<img src="${c.posterUrl}" class="tmdb-search-poster" alt="" onerror="this.style.display='none'" />` : '<div class="tmdb-search-poster"></div>'}
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:700;">${escapeHtml(c.title)}</div>
+                <div style="font-size:11px;color:var(--accent);margin-top:2px;">
+                  ${escapeHtml([c.mediaType === 'tv' ? 'TV' : 'Movie', c.year || '', c.rating ? '★ ' + Number(c.rating).toFixed(1) : ''].filter(Boolean).join(' · '))}
+                </div>
+                ${c.overview ? `<div style="font-size:11px;color:var(--fg-soft);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(c.overview)}</div>` : ''}
+              </div>
+            </button>
+          `).join('');
+          resBox.querySelectorAll('[data-tmdb-cand]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const cand = list[parseInt(btn.dataset.tmdbCand, 10)];
+              if (cand) applyTmdbOverride(cand.tmdbId, cand.mediaType);
+            });
+          });
+        } catch (_) {
+          resBox.innerHTML = '<div style="font-size:12px;color:var(--danger);padding:12px 0;">Could not search TMDB. Check internet on host phone.</div>';
+        }
+      }
+
+      async function applyTmdbOverride(tmdbId, mediaType) {
+        const item = state.tmdbFixItem;
+        if (!item) return;
+        try {
+          const res = await fetch(
+            `/api/tmdb/override?shareId=${encodeURIComponent(item.shareId)}&path=${encodeURIComponent(item.relativePath)}&tmdbId=${encodeURIComponent(tmdbId)}&type=${encodeURIComponent(mediaType)}`,
+            { method: 'POST' }
+          );
+          if (!res.ok) throw new Error('Failed to save match');
+          const updated = await res.json();
+          state.tmdbByFileId[item.fileId] = updated;
+          closeModalWithHistory('tmdbFixModal', false);
+          scheduleTmdbUiRefresh();
+          showToast(`Matched: ${updated.title}`);
+        } catch (_) {
+          showToast('Could not save TMDB match');
+        }
+      }
+
+      async function clearTmdbOverride() {
+        const item = state.tmdbFixItem;
+        if (!item) return;
+        try {
+          const res = await fetch(
+            `/api/tmdb/clear?shareId=${encodeURIComponent(item.shareId)}&path=${encodeURIComponent(item.relativePath)}`,
+            { method: 'POST' }
+          );
+          if (!res.ok) throw new Error('Reset failed');
+          const updated = await res.json();
+          state.tmdbByFileId[item.fileId] = updated;
+          closeModalWithHistory('tmdbFixModal', false);
+          scheduleTmdbUiRefresh();
+          showToast('Reset to auto match');
+        } catch (_) {
+          showToast('Could not reset match');
+        }
+      }
+
+      // Media Library Loading (Videos, Audio, Photos)
+      async function loadMediaCategory(endpoint) {
+        try {
+          const res = await fetch(`/api/media?type=${encodeURIComponent(endpoint)}`);
+          const data = await res.json();
+          if (endpoint === 'videos') {
+            state.videoItems = data;
+            const b = document.getElementById('badgeVideos');
+            b.textContent = data.length;
+            b.classList.remove('hidden');
+            renderVideosGrid();
+            enqueueTmdbLookups(data);
+          } else if (endpoint === 'audio') {
+            state.musicItems = data;
+            const b = document.getElementById('badgeMusic');
+            b.textContent = data.length;
+            b.classList.remove('hidden');
+            renderPlaylistPills();
+            renderCurrentMusicView();
+          } else if (endpoint === 'photos') {
+            state.photoItems = data;
+            const b = document.getElementById('badgePhotos');
+            b.textContent = data.length;
+            b.classList.remove('hidden');
+            renderPhotosGrid();
+          }
+        } catch (_) { }
+      }
+
+      function renderVideosGrid() {
+        const grid = document.getElementById('videosGrid');
+        document.getElementById('tmdbAttribution').classList.toggle('hidden', !state.tmdbConfigured);
+        const q = state.search.trim().toLowerCase();
+        const items = sortItems(state.videoItems.filter((v) => {
+          if (!q) return true;
+          const m = state.tmdbByFileId[v.fileId];
+          return v.name.toLowerCase().includes(q) || (m && m.title && m.title.toLowerCase().includes(q));
+        }));
+        if (items.length === 0) {
+          grid.innerHTML = '<div class="empty-state">No video files found in shared folders.</div>';
+          return;
+        }
+        grid.innerHTML = items.map((item, idx) => {
+          const ext = getExt(item.name).toUpperCase() || 'VIDEO';
+          const pct = getSavedProgressPct(item.fileId);
+          const meta = state.tmdbByFileId[item.fileId];
+          const matched = !!(meta && meta.matched && meta.title);
+          const artSrc = matched ? (meta.backdropUrl || meta.posterUrl) : '';
+          const displayTitle = matched ? (meta.year ? `${meta.title} (${meta.year})` : meta.title) : item.name;
+          const ratingTxt = matched && meta.rating ? `★ ${Number(meta.rating).toFixed(1)}` : '';
+          const topGenre = matched && Array.isArray(meta.genres) && meta.genres.length > 0 ? meta.genres[0] : '';
+          return `
+            <div class="cinema-card-wrap">
+              <button type="button" data-vidx="${idx}" class="cinema-card-btn">
+                <div class="cinema-thumb">
+                  ${artSrc ? `<img src="${artSrc}" class="cinema-art" alt="" loading="lazy" onerror="this.style.display='none'" /><div class="cinema-thumb-scrim"></div>` : ''}
+                  <div class="cinema-play-circle" style="position:relative;z-index:2;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.5v13l10.5-6.5L8 5.5z"/></svg>
+                  </div>
+                  <span class="badge-overlay" style="left:10px;z-index:2;">${escapeHtml(ext)}</span>
+                  ${ratingTxt ? `<span class="tmdb-rating-badge">${escapeHtml(ratingTxt)}</span>` : ''}
+                  ${pct > 0 ? `<div class="progress-track" style="z-index:2;"><div class="progress-fill" style="width:${pct}%;"></div></div>` : ''}
+                </div>
+                <div class="cinema-meta" style="padding-right:42px;">
+                  <div class="cinema-title">${escapeHtml(displayTitle)}</div>
+                  <div class="cinema-sub">
+                    <span class="tabular-nums">${formatBytes(item.size)}</span>
+                    <span>${escapeHtml(item.shareName || '')}</span>
+                  </div>
+                  ${topGenre ? `<span class="tmdb-genre-tag">${escapeHtml(topGenre)}</span>` : ''}
+                </div>
+              </button>
+              <button type="button" data-vinfo="${idx}" class="cinema-info-btn" title="Details &amp; TMDB Match" aria-label="Video details">i</button>
+            </div>
+          `;
+        }).join('');
+        grid.querySelectorAll('.cinema-card-btn').forEach((card) => {
+          card.addEventListener('click', () => {
+            const vid = items[parseInt(card.dataset.vidx, 10)];
+            openVideoPlayer(vid, null);
+          });
+        });
+        grid.querySelectorAll('[data-vinfo]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const vid = items[parseInt(btn.dataset.vinfo, 10)];
+            openDetailsDrawer(vid);
+          });
+        });
+      }
+
+      function renderPhotosGrid() {
+        const grid = document.getElementById('photosGrid');
+        const q = state.search.trim().toLowerCase();
+        const items = sortItems(state.photoItems.filter((p) => !q || p.name.toLowerCase().includes(q)));
+        if (items.length === 0) {
+          grid.innerHTML = '<div class="empty-state">No photos found in shared folders.</div>';
+          return;
+        }
+        grid.innerHTML = items.map((item, idx) => `
+          <div data-pidx="${idx}" class="photo-card">
+            <div class="photo-thumb-box">
+              <img src="${item.streamUrl}" alt="${escapeHtml(item.name)}" loading="lazy" />
+            </div>
+            <div style="padding:10px 12px;">
+              <div class="file-name">${escapeHtml(item.name)}</div>
+              <div style="font-size:11px;color:var(--fg-muted);margin-top:2px;" class="tabular-nums">${formatBytes(item.size)}</div>
+            </div>
+          </div>
+        `).join('');
+        grid.querySelectorAll('.photo-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const picked = items[parseInt(card.dataset.pidx, 10)];
+            const realIdx = state.photoItems.findIndex((p) => p.fileId === picked.fileId);
+            openPhotoLightbox(realIdx >= 0 ? realIdx : 0);
+          });
+        });
+      }
+
+      // Music & Playlists
+      function isSongLiked(fileId) {
+        return state.likedSongs.some((s) => s.fileId === fileId);
+      }
+
+      function saveLiked() { localStorage.setItem('media_liked_songs', JSON.stringify(state.likedSongs)); }
+      function savePlaylists() { localStorage.setItem('media_playlists', JSON.stringify(state.playlists)); }
+
+      function toggleLikeSong(track) {
+        if (!track) return;
+        const idx = state.likedSongs.findIndex((s) => s.fileId === track.fileId);
+        if (idx >= 0) { state.likedSongs.splice(idx, 1); showToast('Removed from Liked Songs'); }
+        else { state.likedSongs.push(track); showToast('Added to Liked Songs'); }
+        saveLiked();
+        updateMusicLikeUI();
+        renderPlaylistPills();
+        if (state.playlistView === 'liked') renderCurrentMusicView();
+      }
+
+      function updateMusicLikeUI() {
+        const cur = state.musicQueue[state.musicIndex];
+        const barBtn = document.getElementById('musicBarLikeBtn');
+        if (cur) {
+          const liked = isSongLiked(cur.fileId);
+          barBtn.textContent = liked ? '♥' : '♡';
+          barBtn.style.color = liked ? '#f43f5e' : 'var(--fg-muted)';
+        }
+        document.querySelectorAll('[data-like-file]').forEach((btn) => {
+          const liked = isSongLiked(btn.dataset.likeFile);
+          btn.textContent = liked ? '♥' : '♡';
+          btn.style.color = liked ? '#f43f5e' : 'var(--fg-muted)';
+        });
+      }
+
+      function renderPlaylistPills() {
+        const container = document.getElementById('playlistPills');
+        if (!container) return;
+        const customNames = Object.keys(state.playlists);
+        let html = `
+          <button type="button" data-pl="all" class="playlist-pill ${state.playlistView === 'all' ? 'active' : ''}">All Tracks (${state.musicItems.length})</button>
+          <button type="button" data-pl="liked" class="playlist-pill ${state.playlistView === 'liked' ? 'active' : ''}">Liked (${state.likedSongs.length})</button>
+        `;
+        customNames.forEach((name) => {
+          html += `<button type="button" data-pl="${escapeHtml(name)}" class="playlist-pill ${state.playlistView === name ? 'active' : ''}">${escapeHtml(name)} (${(state.playlists[name] || []).length})</button>`;
+        });
+        container.innerHTML = html;
+        container.querySelectorAll('.playlist-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.playlistView = btn.dataset.pl;
+            renderPlaylistPills();
+            renderCurrentMusicView();
+          });
+        });
+      }
+
+      function getCurrentViewTracks() {
+        if (state.playlistView === 'all') return state.musicItems;
+        if (state.playlistView === 'liked') return state.likedSongs;
+        return state.playlists[state.playlistView] || [];
+      }
+
+      function renderCurrentMusicView() {
+        const tracks = sortItems(getCurrentViewTracks().filter((t) => !state.search.trim() || t.name.toLowerCase().includes(state.search.trim().toLowerCase())));
+        const isCustom = state.playlistView !== 'all' && state.playlistView !== 'liked';
+        document.getElementById('playlistTitle').textContent = state.playlistView === 'all' ? 'All Tracks' : (state.playlistView === 'liked' ? 'Liked Songs' : state.playlistView);
+        document.getElementById('playlistCount').textContent = `${tracks.length} track${tracks.length === 1 ? '' : 's'}`;
+        document.getElementById('btnDeletePlaylist').classList.toggle('hidden', !isCustom);
+
+        const listEl = document.getElementById('musicTrackList');
+        if (tracks.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">No tracks in this view.</div>';
+          return;
+        }
+        listEl.innerHTML = tracks.map((item, idx) => {
+          const liked = isSongLiked(item.fileId);
+          return `
+            <div class="file-row" data-midx="${idx}">
+              <div class="file-row-left">
+                <button type="button" data-mact="like" data-like-file="${escapeHtml(item.fileId)}" class="btn-ghost" style="font-size:15px;color:${liked ? '#f43f5e' : 'var(--fg-muted)'};">${liked ? '♥' : '♡'}</button>
+                <div class="file-text">
+                  <div class="file-name">${escapeHtml(item.name)}</div>
+                  <div class="file-sub-line tabular-nums">${formatBytes(item.size)} · ${escapeHtml(item.shareName || '')}</div>
+                </div>
+              </div>
+              <div class="file-actions">
+                <button type="button" data-mact="addpl" data-midx="${idx}" class="btn-ghost" title="Add to playlist">+</button>
+                ${isCustom ? `<button type="button" data-mact="rempl" data-midx="${idx}" class="btn-ghost" title="Remove">✕</button>` : ''}
+                <button type="button" data-mact="play" data-midx="${idx}" class="btn-pill">Play</button>
+                <a data-mact="dl" href="${item.downloadUrl}" download="${escapeHtml(item.name)}" class="btn-ghost" title="Download">⬇</a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-midx]').forEach((row) => {
+          if (!row.classList.contains('file-row')) return;
+          const idx = parseInt(row.dataset.midx, 10);
+          const item = tracks[idx];
+          row.addEventListener('click', (e) => {
+            const actEl = e.target.closest('[data-mact]');
+            if (actEl) {
+              const act = actEl.dataset.mact;
+              if (act === 'dl') { e.stopPropagation(); return; }
+              e.stopPropagation();
+              if (act === 'like') { toggleLikeSong(item); return; }
+              if (act === 'addpl') { openAddToPlaylistModal(item); return; }
+              if (act === 'rempl') {
+                state.playlists[state.playlistView] = (state.playlists[state.playlistView] || []).filter((t) => t.fileId !== item.fileId);
+                savePlaylists();
+                renderPlaylistPills();
+                renderCurrentMusicView();
+                return;
+              }
+            }
+            state.musicQueue = [...tracks];
+            playMusicAtIndex(idx);
+          });
+        });
+      }
+
+      function playMusicAtIndex(idx) {
+        if (idx < 0 || idx >= state.musicQueue.length) return;
+        state.musicIndex = idx;
+        const track = state.musicQueue[idx];
+        document.getElementById('musicBarTitle').textContent = track.name;
+        document.getElementById('musicBarSub').textContent = `${track.shareName || 'Audio'} (${idx + 1}/${state.musicQueue.length})`;
+        document.getElementById('musicBar').classList.add('open');
+        updateMusicLikeUI();
+        audioPlayer.src = track.streamUrl;
+        audioPlayer.play().catch(() => { });
+        document.getElementById('mbIconPlay').classList.add('hidden');
+        document.getElementById('mbIconPause').classList.remove('hidden');
+      }
+
+      function openAddToPlaylistModal(track) {
+        state.selectedTrackForPlaylist = track;
+        document.getElementById('addToPlaylistTrackTitle').textContent = track.name;
+        document.getElementById('quickNewPlaylistInput').value = '';
+        const listEl = document.getElementById('playlistChoicesList');
+        const names = Object.keys(state.playlists);
+        if (names.length === 0) {
+          listEl.innerHTML = '<div style="font-size:12px;color:var(--fg-muted);padding:8px 0;">No custom playlists yet. Create one below.</div>';
+        } else {
+          listEl.innerHTML = names.map((name) => {
+            const added = (state.playlists[name] || []).some((t) => t.fileId === track.fileId);
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf-2);">
+                <span style="font-size:12px;font-weight:600;">${escapeHtml(name)}</span>
+                <button type="button" data-pick-pl="${escapeHtml(name)}" class="btn-pill">${added ? 'Added' : '+ Add'}</button>
+              </div>
+            `;
+          }).join('');
+          listEl.querySelectorAll('[data-pick-pl]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const pName = btn.dataset.pickPl;
+              const arr = state.playlists[pName] || [];
+              const pos = arr.findIndex((t) => t.fileId === track.fileId);
+              if (pos >= 0) arr.splice(pos, 1);
+              else arr.push(track);
+              state.playlists[pName] = arr;
+              savePlaylists();
+              renderPlaylistPills();
+              openAddToPlaylistModal(track);
+              if (state.playlistView === pName) renderCurrentMusicView();
+            });
+          });
+        }
+        if (!isModalOpen('addToPlaylistModal')) {
+          openModalWithHistory('addToPlaylistModal');
+        }
+      }
+
+      // Photo Lightbox
+      function openPhotoLightbox(idx, replaceHistory = false) {
+        if (idx < 0 || idx >= state.photoItems.length) return;
+        const alreadyOpen = isModalOpen('photoModal');
+        state.photoIndex = idx;
+        const p = state.photoItems[idx];
+        document.getElementById('photoModalTitle').textContent = `${p.name} (${idx + 1}/${state.photoItems.length})`;
+        document.getElementById('lightboxPhotoImg').src = p.streamUrl;
+        const dl = document.getElementById('btnPhotoDownload');
+        dl.href = p.downloadUrl;
+        dl.setAttribute('download', p.name);
+        document.getElementById('photoModal').classList.add('open');
+        if (!alreadyOpen) {
+          syncHistory({ kind: 'overlay', overlay: 'photo' }, replaceHistory ? 'replace' : 'push');
+        } else if (replaceHistory) {
+          syncHistory({ kind: 'overlay', overlay: 'photo' }, 'replace');
+        }
+      }
+
+      function closePhotoLightbox(fromPopstate = false) {
+        if (state.slideshowTimer) {
+          clearInterval(state.slideshowTimer);
+          state.slideshowTimer = null;
+          document.getElementById('btnSlideshow').textContent = 'Start Slideshow';
+        }
+        document.getElementById('photoModal').classList.remove('open');
+        if (!fromPopstate && history.state?.kind === 'overlay' && history.state?.overlay === 'photo') {
+          history.back();
+        }
+      }
+
+      // Offline QR Matrix
+      function renderQrCode(text) {
+        const canvas = document.getElementById('qrCanvas');
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        const matrix = 25;
+        const mod = size / matrix;
+        ctx.fillStyle = '#0f172a';
+        const drawFinder = (sx, sy) => {
+          ctx.fillRect(sx * mod, sy * mod, 7 * mod, 7 * mod);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect((sx + 1) * mod, (sy + 1) * mod, 5 * mod, 5 * mod);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect((sx + 2) * mod, (sy + 2) * mod, 3 * mod, 3 * mod);
+        };
+        drawFinder(1, 1); drawFinder(matrix - 8, 1); drawFinder(1, matrix - 8);
+        let hash = 0;
+        for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+        for (let r = 0; r < matrix; r++) {
+          for (let c = 0; c < matrix; c++) {
+            if ((r < 9 && c < 9) || (r < 9 && c >= matrix - 9) || (r >= matrix - 9 && c < 9)) continue;
+            if (((r * 31 + c * 17 + hash) ^ (r * c)) % 3 === 0) {
+              ctx.fillRect(c * mod, r * mod, mod, mod);
+            }
+          }
+        }
+      }
+
+      // =====================================================================
+      // PHONOFILM VIDEO PLAYER ENGINE
+      // =====================================================================
+      function pfShowToast(msg) {
+        pfToast.textContent = msg;
+        pfToast.style.opacity = '1';
+        clearTimeout(pf.toastTimer);
+        pf.toastTimer = setTimeout(() => { pfToast.style.opacity = '0'; }, 1250);
+      }
+
+      function pfClosePopups() {
+        Object.values(pfPopups).forEach((el) => el.classList.add('hidden'));
+        pf.openPopup = null;
+      }
+
+      function pfTogglePopup(key) {
+        const was = pf.openPopup === key;
+        pfClosePopups();
+        if (!was && pfPopups[key]) {
+          pfPopups[key].classList.remove('hidden');
+          pf.openPopup = key;
+          pfPokeHud();
+        }
+      }
+
+      function pfPokeHud() {
+        if (!pf.open || pf.locked) return;
+        pfOverlay.classList.remove('hud-hidden');
+        clearTimeout(pf.hudTimer);
+        if (!pfVideo.paused && !pf.openPopup && !pf.scrubbing) {
+          pf.hudTimer = setTimeout(() => {
+            if (pf.open && !pfVideo.paused && !pf.openPopup && !pf.scrubbing && !pf.locked) {
+              pfOverlay.classList.add('hud-hidden');
+            }
+          }, 3000);
+        }
+      }
+
+      function pfClearTracksAndBlobs() {
+        if (pf.subAbortController) {
+          try { pf.subAbortController.abort(); } catch (_) { }
+          pf.subAbortController = null;
+        }
+        if (pf.resumeMetaHandler) {
+          pfVideo.removeEventListener('loadedmetadata', pf.resumeMetaHandler);
+          pf.resumeMetaHandler = null;
+        }
+        try {
+          const allTracks = pfVideo.textTracks;
+          for (let i = 0; i < allTracks.length; i++) {
+            allTracks[i].mode = 'disabled';
+            const cues = allTracks[i].cues;
+            while (cues && cues.length > 0) {
+              allTracks[i].removeCue(cues[0]);
+            }
+          }
+        } catch (_) { }
+        pfVideo.querySelectorAll('track').forEach((t) => {
+          try { if (t.track) t.track.mode = 'disabled'; } catch (_) { }
+          t.removeAttribute('src');
+          t.remove();
+        });
+        pf.blobUrls.forEach((u) => URL.revokeObjectURL(u));
+        pf.blobUrls = [];
+        pf.subTracks = [];
+        pf.activeSubIdx = -1;
+        pf.remoteSubTracks = [];
+        pf.loadedTrackIdxById = {};
+        pf.extractingSubId = null;
+        pf.activeRemoteSubId = null;
+        pfRenderSubtitlesMenu();
+      }
+
+      function srtToVtt(srtText) {
+        const cleaned = srtText.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const converted = cleaned.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+        return 'WEBVTT\n\n' + converted;
+      }
+
+      function pfAttachSubtitleFromText(label, rawText, ext, remoteId = null) {
+        const vtt = ext === 'srt' ? srtToVtt(rawText) : rawText;
+        const blob = new Blob([vtt], { type: 'text/vtt' });
+        const url = URL.createObjectURL(blob);
+        pf.blobUrls.push(url);
+
+        const trackEl = document.createElement('track');
+        trackEl.kind = 'subtitles';
+        trackEl.label = label;
+        trackEl.srclang = 'en';
+        trackEl.src = url;
+        trackEl.default = false;
+        pfVideo.appendChild(trackEl);
+
+        const idx = pf.subTracks.length;
+        pf.subTracks.push({ label, trackEl, remoteId });
+        if (remoteId) pf.loadedTrackIdxById[remoteId] = idx;
+        pfSelectSubtitle(idx);
+      }
+
+      function pfSelectSubtitle(idx) {
+        pf.activeSubIdx = idx;
+        const chosenTrack = idx >= 0 ? (pf.subTracks[idx]?.trackEl?.track || null) : null;
+        pf.activeRemoteSubId = idx >= 0 ? (pf.subTracks[idx]?.remoteId || null) : null;
+        const textTracks = pfVideo.textTracks;
+        for (let i = 0; i < textTracks.length; i++) {
+          textTracks[i].mode = (chosenTrack && textTracks[i] === chosenTrack) ? 'showing' : 'disabled';
+        }
+        if (chosenTrack) {
+          chosenTrack.mode = 'showing';
+        }
+        pfRenderSubtitlesMenu();
+      }
+
+      async function pfActivateRemoteSubtitle(track) {
+        if (!track || !pf.open || !pf.item) return;
+        const loadedIdx = pf.loadedTrackIdxById[track.id];
+        if (loadedIdx !== undefined) {
+          pfSelectSubtitle(loadedIdx);
+          pfClosePopups();
+          pfShowToast(`Subtitles: ${track.label}`);
+          return;
+        }
+        if (pf.extractingSubId === track.id) return;
+        const session = pf.sessionId;
+        const targetFileId = pf.item.fileId;
+        const signal = pf.subAbortController ? pf.subAbortController.signal : undefined;
+        pf.extractingSubId = track.id;
+        pfRenderSubtitlesMenu();
+        pfShowToast(track.source === 'embedded' && !track.cached ? 'Extracting subtitles…' : 'Loading subtitles…');
+
+        try {
+          const res = await fetch(track.url, { signal });
+          if (!res.ok) throw new Error('Subtitle unavailable');
+          const txt = await res.text();
+          if (!pf.open || pf.sessionId !== session || !pf.item || pf.item.fileId !== targetFileId) return;
+          const isSrt = track.source === 'external' && (track.codec || '').toUpperCase() === 'SRT';
+          track.cached = true;
+          pf.extractingSubId = null;
+          pfAttachSubtitleFromText(track.label, txt, isSrt ? 'srt' : 'vtt', track.id);
+          pfClosePopups();
+          pfShowToast(`Subtitles: ${track.label}`);
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (pf.sessionId !== session) return;
+          pf.extractingSubId = null;
+          pfRenderSubtitlesMenu();
+          pfShowToast('Could not load subtitle track');
+        }
+      }
+
+      function pfRenderSubtitlesMenu() {
+        const list = document.getElementById('pfSubTracksList');
+        const btn = document.getElementById('pfBtnSubs');
+        btn.classList.toggle('accent-on', pf.activeSubIdx >= 0);
+
+        let html = `<button type="button" data-sub-off="1" class="pf-pop-opt"><span>Off</span><span class="pf-pop-chk ${pf.activeSubIdx === -1 ? '' : 'hidden'}">✓</span></button>`;
+
+        pf.remoteSubTracks.forEach((t, i) => {
+          const isActive = pf.activeSubIdx >= 0 && pf.activeRemoteSubId === t.id;
+          const isLoading = pf.extractingSubId === t.id;
+          const tag = isLoading
+            ? 'Extracting…'
+            : (t.source === 'external' ? (t.codec || 'EXT') : `${t.codec || 'SUB'}${t.cached ? ' · Cached' : ''}`);
+          html += `
+            <button type="button" data-remote-idx="${i}" class="pf-pop-opt">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${escapeHtml(t.label)}</span>
+              <span style="font-size:10px;opacity:0.62;margin-left:6px;">${escapeHtml(tag)}</span>
+              <span class="pf-pop-chk ${isActive ? '' : 'hidden'}">✓</span>
+            </button>`;
+        });
+
+        pf.subTracks.forEach((t, i) => {
+          if (t.remoteId) return;
+          html += `
+            <button type="button" data-sub-idx="${i}" class="pf-pop-opt">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${escapeHtml(t.label)}</span>
+              <span class="pf-pop-chk ${pf.activeSubIdx === i ? '' : 'hidden'}">✓</span>
+            </button>`;
+        });
+
+        list.innerHTML = html;
+        list.querySelector('[data-sub-off]')?.addEventListener('click', () => {
+          pfSelectSubtitle(-1);
+          pfClosePopups();
+          pfShowToast('Subtitles off');
+        });
+        list.querySelectorAll('[data-remote-idx]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const tr = pf.remoteSubTracks[parseInt(b.dataset.remoteIdx, 10)];
+            if (tr) pfActivateRemoteSubtitle(tr);
+          });
+        });
+        list.querySelectorAll('[data-sub-idx]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.dataset.subIdx, 10);
+            pfSelectSubtitle(idx);
+            pfClosePopups();
+            pfShowToast(`Subtitles: ${pf.subTracks[idx]?.label || 'On'}`);
+          });
+        });
+      }
+
+      function pfRenderAudioMenu() {
+        const list = document.getElementById('pfAudioList');
+        const tracks = pfVideo.audioTracks;
+        if (tracks && tracks.length > 1) {
+          let html = '';
+          for (let i = 0; i < tracks.length; i++) {
+            const tr = tracks[i];
+            const label = tr.label || tr.language || `Track ${i + 1}`;
+            html += `<button type="button" data-atrk="${i}" class="pf-pop-opt"><span>${escapeHtml(label)}</span><span class="pf-pop-chk ${tr.enabled ? '' : 'hidden'}">✓</span></button>`;
+          }
+          list.innerHTML = html;
+          list.querySelectorAll('[data-atrk]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const target = parseInt(b.dataset.atrk, 10);
+              for (let i = 0; i < tracks.length; i++) tracks[i].enabled = (i === target);
+              pfRenderAudioMenu();
+              pfClosePopups();
+              pfShowToast('Audio track switched');
+            });
+          });
+        } else {
+          list.innerHTML = `
+            <div class="pf-pop-opt" style="background:rgba(255,255,255,0.08);"><span>Default (Original)</span><span class="pf-pop-chk">✓</span></div>
+            <p style="font-size:11px;color:rgba(255,255,255,0.52);padding:6px 8px 2px;">Switches embedded audio tracks when exposed by the browser.</p>
+          `;
+        }
+      }
+
+      function pfApplyVolume(percent) {
+        pf.volPercent = Math.max(0, Math.min(150, percent));
+        const eff = pf.muted ? 0 : pf.volPercent;
+        const pct = (eff / 150) * 100;
+        const nStop = 66.6667;
+        const grad = pct <= nStop
+          ? `linear-gradient(to right, #fff ${pct}%, rgba(255,255,255,0.3) ${pct}% ${nStop}%, rgba(239,68,68,0.45) ${nStop}%)`
+          : `linear-gradient(to right, #fff ${nStop}%, #ef4444 ${nStop}% ${pct}%, rgba(239,68,68,0.4) ${pct}%)`;
+        pfVolSlider.style.setProperty('--track', grad);
+        pfVolSlider.value = eff;
+
+        document.getElementById('pfIconVolOn').classList.toggle('hidden', eff === 0);
+        document.getElementById('pfIconVolMuted').classList.toggle('hidden', eff !== 0);
+        const boosting = eff > 100;
+        pfVolGroup.classList.toggle('is-boosting', boosting);
+        pfVolBoostBadge.classList.toggle('hidden', !boosting);
+        if (boosting) pfVolBoostBadge.textContent = `${eff}%`;
+
+        pfVideo.muted = pf.muted || eff === 0;
+        if (eff <= 100) {
+          pfVideo.volume = eff / 100;
+          if (pf.gainNode) pf.gainNode.gain.value = 1;
+        } else {
+          pfVideo.volume = 1;
+          try {
+            if (!pf.audioCtx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) {
+                pf.audioCtx = new Ctx();
+                const src = pf.audioCtx.createMediaElementSource(pfVideo);
+                pf.gainNode = pf.audioCtx.createGain();
+                src.connect(pf.gainNode);
+                pf.gainNode.connect(pf.audioCtx.destination);
+              }
+            }
+            if (pf.audioCtx && pf.audioCtx.state === 'suspended') pf.audioCtx.resume();
+            if (pf.gainNode) pf.gainNode.gain.value = eff / 100;
+          } catch (_) { }
+        }
+      }
+
+      function pfSyncPlayButtons() {
+        const paused = pfVideo.paused;
+        document.getElementById('pfIconPause').classList.toggle('hidden', paused);
+        document.getElementById('pfIconPlay').classList.toggle('hidden', !paused);
+        pfCenterPlay.classList.toggle('hidden', !paused);
+        pfPokeHud();
+      }
+
+      function pfSyncProgress() {
+        const dur = isFinite(pfVideo.duration) && pfVideo.duration > 0 ? pfVideo.duration : 0;
+        const cur = pfVideo.currentTime || 0;
+        const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+        pfScrubFill.style.width = pct + '%';
+        pfScrubThumb.style.left = pct + '%';
+
+        if (dur > 0 && pfVideo.buffered && pfVideo.buffered.length > 0) {
+          const bufEnd = pfVideo.buffered.end(pfVideo.buffered.length - 1);
+          pfScrubBuffered.style.width = Math.min(100, (bufEnd / dur) * 100) + '%';
+        } else {
+          pfScrubBuffered.style.width = '0%';
+        }
+
+        const totStr = formatClock(dur);
+        document.getElementById('pfBtnTimeToggle').innerHTML = pf.showRemaining && dur > 0
+          ? `-${formatClock(dur - cur)} <span class="pf-time-total">/ ${totStr}</span>`
+          : `${formatClock(cur)} <span class="pf-time-total">/ ${totStr}</span>`;
+      }
+
+      function pfSetSleepTimer(mode) {
+        clearTimeout(pf.sleepTimerId);
+        pf.sleepTimerId = null;
+        pf.sleepMode = mode;
+        document.querySelectorAll('.pf-sleep-opt').forEach((b) => {
+          b.querySelector('.pf-pop-chk').classList.toggle('hidden', b.dataset.sleep !== mode);
+        });
+        const badge = document.getElementById('pfSleepBadge');
+        if (mode === '0') {
+          badge.classList.add('hidden');
+          pfShowToast('Sleep timer off');
+        } else if (mode === 'end') {
+          badge.textContent = '🌙 End';
+          badge.classList.remove('hidden');
+          pfShowToast('Sleep timer: End of video');
+        } else {
+          const mins = parseInt(mode, 10);
+          badge.textContent = `🌙 ${mins}m`;
+          badge.classList.remove('hidden');
+          pfShowToast(`Sleep timer: ${mins} min`);
+          pf.sleepTimerId = setTimeout(() => {
+            if (pf.open && !pfVideo.paused) {
+              pfVideo.pause();
+              pfShowToast('Sleep timer paused playback');
+            }
+            pfSetSleepTimer('0');
+          }, mins * 60 * 1000);
+        }
+      }
+
+      function openVideoPlayer(item, autoSubItem, replaceHistory = false) {
+        if (!item || !item.streamUrl) return;
+        syncHistory({ kind: 'overlay', overlay: 'video' }, replaceHistory ? 'replace' : 'push');
+        pf.sessionId++;
+        const session = pf.sessionId;
+        pfClosePopups();
+        pfClearTracksAndBlobs();
+        pfVideo.pause();
+        pfVideo.removeAttribute('src');
+        pfVideo.load();
+        pf.subAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+        pf.item = item;
+        pf.open = true;
+        pf.locked = false;
+        pf.framingIdx = 0;
+        pfVideo.style.objectFit = 'contain';
+        pfVideo.playbackRate = 1;
+        document.getElementById('pfSpeedLabel').textContent = 'Speed';
+        document.querySelectorAll('.pf-speed-opt').forEach((b) => {
+          b.querySelector('.pf-pop-chk').classList.toggle('hidden', b.dataset.speed !== '1');
+        });
+        document.getElementById('pfUnlockWrap').classList.add('hidden');
+
+        document.getElementById('pfTitle').textContent = item.name;
+        const ext = getExt(item.name).toUpperCase() || 'VIDEO';
+        document.getElementById('pfQualityBadge').textContent = `${ext} · Direct`;
+        document.getElementById('pfQualityMeta').textContent = `${ext} · ${formatBytes(item.size)} · Original file`;
+        const dl = document.getElementById('pfDownloadLink');
+        dl.href = item.downloadUrl || item.streamUrl;
+        dl.setAttribute('download', item.name);
+
+        pfRenderAudioMenu();
+        pfRenderSubtitlesMenu();
+        pfApplyVolume(pf.volPercent);
+
+        localStorage.setItem('orbit_last_watched', JSON.stringify({
+          fileId: item.fileId,
+          name: item.name,
+          shareId: item.shareId,
+          shareName: item.shareName,
+          relativePath: item.relativePath,
+          streamUrl: item.streamUrl,
+          downloadUrl: item.downloadUrl,
+          size: item.size,
+          mimeType: item.mimeType
+        }));
+
+        // Pause music bar if playing
+        if (!audioPlayer.paused) {
+          audioPlayer.pause();
+        }
+
+        pfOverlay.classList.remove('hidden', 'hud-hidden');
+        pfCenterSpinner.classList.remove('hidden');
+        pfOverlay.focus();
+
+        const savedPos = parseFloat(localStorage.getItem('video_pos_' + item.fileId) || '0');
+        pfVideo.src = item.streamUrl;
+        if (savedPos > 5) {
+          const onMeta = () => {
+            if (pf.sessionId !== session) return;
+            if (isFinite(pfVideo.duration) && savedPos < pfVideo.duration - 2) {
+              pfVideo.currentTime = savedPos;
+              pfShowToast(`Resumed at ${formatClock(savedPos)}`);
+            }
+          };
+          pf.resumeMetaHandler = onMeta;
+          pfVideo.addEventListener('loadedmetadata', onMeta, { once: true });
+        }
+
+        const signal = pf.subAbortController ? pf.subAbortController.signal : undefined;
+        if (autoSubItem && autoSubItem.streamUrl) {
+          fetch(autoSubItem.streamUrl, { signal })
+            .then((r) => (r.ok ? r.text() : null))
+            .then((txt) => {
+              if (txt && pf.open && pf.sessionId === session && pf.item && pf.item.fileId === item.fileId) {
+                pfAttachSubtitleFromText(autoSubItem.name, txt, getExt(autoSubItem.name), `ext:${autoSubItem.id}`);
+              }
+            })
+            .catch(() => { });
+        }
+
+        if (item.shareId && item.relativePath) {
+          const openedFileId = item.fileId;
+          fetch(`/api/subtitles?shareId=${encodeURIComponent(item.shareId)}&path=${encodeURIComponent(item.relativePath)}`, { signal })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((tracks) => {
+              if (!Array.isArray(tracks) || !pf.open || pf.sessionId !== session || !pf.item || pf.item.fileId !== openedFileId) return;
+              pf.remoteSubTracks = tracks;
+              pfRenderSubtitlesMenu();
+              if (pf.activeSubIdx === -1) {
+                const autoExt = tracks.find((t) => t.source === 'external');
+                const autoCachedEmb = tracks.find((t) => t.source === 'embedded' && t.cached && t.isDefault);
+                if (autoExt) pfActivateRemoteSubtitle(autoExt);
+                else if (autoCachedEmb) pfActivateRemoteSubtitle(autoCachedEmb);
+              }
+            })
+            .catch(() => { });
+        }
+
+        pfVideo.play().catch(() => {
+          pfCenterSpinner.classList.add('hidden');
+          pfSyncPlayButtons();
+        });
+        pfSyncProgress();
+        pfPokeHud();
+      }
+
+      function closeVideoPlayer(fromPopstate = false) {
+        if (!pf.open) return;
+        pf.sessionId++;
+        if (pf.item && pfVideo.currentTime > 5) {
+          localStorage.setItem('video_pos_' + pf.item.fileId, pfVideo.currentTime);
+        }
+        if (pf.item && isFinite(pfVideo.duration) && pfVideo.duration > 0) {
+          localStorage.setItem('video_dur_' + pf.item.fileId, pfVideo.duration);
+        }
+        clearTimeout(pf.sleepTimerId);
+        pf.sleepTimerId = null;
+        pf.open = false;
+        pf.item = null;
+        pfClosePopups();
+        pfVideo.pause();
+        pfClearTracksAndBlobs();
+        pfVideo.removeAttribute('src');
+        pfVideo.load();
+        pfOverlay.classList.add('hidden');
+        pfUnlockOrientation();
+        if (pfGetFullscreenElement()) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => { });
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+        pfSyncFullscreenIcon();
+        renderContinueWatching();
+        if (state.tab === 'files') renderExplorer();
+        if (state.tab === 'videos') renderVideosGrid();
+        if (!fromPopstate && history.state?.kind === 'overlay' && history.state?.overlay === 'video') {
+          history.back();
+        }
+      }
+
+      // Bind Video Element Events
+      pfVideo.addEventListener('loadedmetadata', () => {
+        if (pf.item) {
+          if (isFinite(pfVideo.duration) && pfVideo.duration > 0) {
+            localStorage.setItem('video_dur_' + pf.item.fileId, pfVideo.duration);
+          }
+          if (pfVideo.videoHeight > 0) {
+            const label = pfVideo.videoHeight >= 2160 ? '4K' : `${pfVideo.videoHeight}p`;
+            document.getElementById('pfQualityBadge').textContent = `${label} · Direct`;
+            document.getElementById('pfQualityMeta').textContent = `${pfVideo.videoWidth}×${pfVideo.videoHeight} · ${formatBytes(pf.item.size)}`;
+          }
+        }
+        pfSelectSubtitle(pf.activeSubIdx);
+        pfRenderAudioMenu();
+        pfSyncProgress();
+      });
+
+      pfVideo.addEventListener('play', pfSyncPlayButtons);
+      pfVideo.addEventListener('pause', pfSyncPlayButtons);
+      pfVideo.addEventListener('waiting', () => { if (pf.open) pfCenterSpinner.classList.remove('hidden'); });
+      pfVideo.addEventListener('seeking', () => { if (pf.open) pfCenterSpinner.classList.remove('hidden'); });
+      pfVideo.addEventListener('canplay', () => pfCenterSpinner.classList.add('hidden'));
+      pfVideo.addEventListener('playing', () => pfCenterSpinner.classList.add('hidden'));
+      pfVideo.addEventListener('seeked', () => pfCenterSpinner.classList.add('hidden'));
+
+      pfVideo.addEventListener('timeupdate', () => {
+        if (!pf.scrubbing) pfSyncProgress();
+        if (pf.item && pfVideo.currentTime > 5) {
+          localStorage.setItem('video_pos_' + pf.item.fileId, pfVideo.currentTime);
+        }
+      });
+
+      pfVideo.addEventListener('ended', () => {
+        if (pf.item) localStorage.removeItem('video_pos_' + pf.item.fileId);
+        if (pf.sleepMode === 'end') {
+          pfSetSleepTimer('0');
+          closeVideoPlayer();
+        } else {
+          pfSyncPlayButtons();
+        }
+      });
+
+      // Player Scrubber Pointer Scrub
+      function seekFromPointerX(clientX) {
+        const dur = isFinite(pfVideo.duration) && pfVideo.duration > 0 ? pfVideo.duration : 0;
+        if (!dur) return;
+        const rect = pfScrubber.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        pfVideo.currentTime = ratio * dur;
+        pfSyncProgress();
+      }
+
+      pfScrubber.addEventListener('pointerdown', (e) => {
+        if (pf.locked) return;
+        pf.scrubbing = true;
+        pfScrubber.setPointerCapture(e.pointerId);
+        seekFromPointerX(e.clientX);
+        pfPokeHud();
+      });
+
+      pfScrubber.addEventListener('pointermove', (e) => {
+        const dur = isFinite(pfVideo.duration) && pfVideo.duration > 0 ? pfVideo.duration : 0;
+        if (dur > 0) {
+          const rect = pfScrubber.getBoundingClientRect();
+          const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+          pfScrubPreview.textContent = formatClock(ratio * dur);
+          pfScrubPreview.style.left = Math.min(95, Math.max(5, ratio * 100)) + '%';
+          pfScrubPreview.classList.remove('hidden');
+        }
+        if (pf.scrubbing) seekFromPointerX(e.clientX);
+      });
+
+      pfScrubber.addEventListener('pointerleave', () => { if (!pf.scrubbing) pfScrubPreview.classList.add('hidden'); });
+      pfScrubber.addEventListener('pointerup', () => { pf.scrubbing = false; pfScrubPreview.classList.add('hidden'); pfPokeHud(); });
+
+      function showSeekRipple(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 450);
+      }
+
+      pfSurface.addEventListener('click', (e) => {
+        if (pf.locked) { pfShowToast('Locked · Tap unlock pill'); return; }
+        if (pf.openPopup) { pfClosePopups(); return; }
+        if (pf.clickTimer) {
+          clearTimeout(pf.clickTimer);
+          pf.clickTimer = null;
+          const rect = pfOverlay.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / rect.width;
+          if (relX < 0.4) {
+            pfVideo.currentTime = Math.max(0, pfVideo.currentTime - 10);
+            showSeekRipple('pfSeekLeft');
+          } else if (relX > 0.6) {
+            pfVideo.currentTime = Math.min(pfVideo.duration || pfVideo.currentTime + 10, pfVideo.currentTime + 10);
+            showSeekRipple('pfSeekRight');
+          } else {
+            if (pfVideo.paused) pfVideo.play().catch(() => { }); else pfVideo.pause();
+          }
+          return;
+        }
+        pf.clickTimer = setTimeout(() => {
+          pf.clickTimer = null;
+          if (pfVideo.paused) pfVideo.play().catch(() => { }); else pfVideo.pause();
+        }, 210);
+      });
+
+      pfOverlay.addEventListener('mousemove', pfPokeHud);
+      pfOverlay.addEventListener('touchstart', pfPokeHud, { passive: true });
+
+      document.getElementById('pfBtnBack').onclick = () => closeVideoPlayer(false);
+      document.getElementById('pfBtnPlayPause').onclick = () => {
+        if (pfVideo.paused) pfVideo.play().catch(() => { }); else pfVideo.pause();
+      };
+      document.getElementById('pfBtnTimeToggle').onclick = () => {
+        pf.showRemaining = !pf.showRemaining;
+        pfSyncProgress();
+      };
+      document.getElementById('pfBtnMute').onclick = () => {
+        pf.muted = !pf.muted;
+        pfApplyVolume(pf.volPercent);
+        pfShowToast(pf.muted ? 'Muted' : `Volume ${pf.volPercent}%`);
+      };
+      pfVolSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        pf.muted = val === 0;
+        pfApplyVolume(val);
+        if (val > 100) pfShowToast(`Audio Boost: ${val}%`);
+      });
+
+      document.getElementById('pfBtnFraming').onclick = () => {
+        pf.framingIdx = (pf.framingIdx + 1) % FRAMING_MODES.length;
+        const m = FRAMING_MODES[pf.framingIdx];
+        pfVideo.style.objectFit = m.fit;
+        pfShowToast(`Framing: ${m.label}`);
+      };
+
+      document.getElementById('pfBtnPip').onclick = async () => {
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else if (document.pictureInPictureEnabled && !pfVideo.disablePictureInPicture) {
+            await pfVideo.requestPictureInPicture();
+          } else {
+            pfShowToast('Picture-in-Picture unavailable on this browser');
+          }
+        } catch (_) {
+          pfShowToast('Picture-in-Picture failed');
+        }
+      };
+
+      document.getElementById('pfBtnLock').onclick = () => {
+        pf.locked = true;
+        pfClosePopups();
+        pfOverlay.classList.add('hud-hidden');
+        document.getElementById('pfUnlockWrap').classList.remove('hidden');
+        pfShowToast('Touch controls locked');
+      };
+
+      document.getElementById('pfBtnUnlock').onclick = () => {
+        pf.locked = false;
+        document.getElementById('pfUnlockWrap').classList.add('hidden');
+        pfOverlay.classList.remove('hud-hidden');
+        pfPokeHud();
+        pfShowToast('Touch controls unlocked');
+      };
+
+      document.getElementById('pfBtnSleep').onclick = (e) => { e.stopPropagation(); pfTogglePopup('sleep'); };
+      document.querySelectorAll('.pf-sleep-opt').forEach((b) => {
+        b.onclick = () => { pfSetSleepTimer(b.dataset.sleep); pfClosePopups(); };
+      });
+      document.getElementById('pfBtnQuality').onclick = (e) => { e.stopPropagation(); pfTogglePopup('quality'); };
+      document.getElementById('pfBtnSpeed').onclick = (e) => { e.stopPropagation(); pfTogglePopup('speed'); };
+      document.querySelectorAll('.pf-speed-opt').forEach((b) => {
+        b.onclick = () => {
+          const sp = parseFloat(b.dataset.speed);
+          pfVideo.playbackRate = sp;
+          document.querySelectorAll('.pf-speed-opt').forEach((x) => x.querySelector('.pf-pop-chk').classList.toggle('hidden', x !== b));
+          document.getElementById('pfSpeedLabel').textContent = sp === 1 ? 'Speed' : `${sp}×`;
+          pfClosePopups();
+          pfShowToast(`Speed: ${sp}×`);
+        };
+      });
+      document.getElementById('pfBtnAudio').onclick = (e) => { e.stopPropagation(); pfTogglePopup('audio'); };
+      document.getElementById('pfBtnSubs').onclick = (e) => { e.stopPropagation(); pfTogglePopup('subs'); };
+
+      document.getElementById('pfBtnImportSub').onclick = () => document.getElementById('pfSubFileInput').click();
+      document.getElementById('pfSubFileInput').onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          pfAttachSubtitleFromText(file.name, String(reader.result || ''), getExt(file.name));
+          pfClosePopups();
+          pfShowToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      function pfGetFullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+
+      function pfSyncFullscreenIcon() {
+        const isFs = !!pfGetFullscreenElement();
+        document.getElementById('pfIconFsEnter').classList.toggle('hidden', isFs);
+        document.getElementById('pfIconFsExit').classList.toggle('hidden', !isFs);
+      }
+
+      async function pfLockLandscapeIfNeeded() {
+        if (pfVideo.videoHeight > 0 && pfVideo.videoWidth > 0 && pfVideo.videoHeight > pfVideo.videoWidth) {
+          return;
+        }
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            await screen.orientation.lock('landscape').catch(() => screen.orientation.lock('landscape-primary'));
+          } else if (typeof screen.lockOrientation === 'function') {
+            screen.lockOrientation('landscape');
+          }
+        } catch (_) { }
+      }
+
+      function pfUnlockOrientation() {
+        try {
+          if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+            screen.orientation.unlock();
+          } else if (typeof screen.unlockOrientation === 'function') {
+            screen.unlockOrientation();
+          }
+        } catch (_) { }
+      }
+
+      document.getElementById('pfBtnFullscreen').onclick = async () => {
+        if (!pfGetFullscreenElement()) {
+          if (pfOverlay.requestFullscreen) {
+            await pfOverlay.requestFullscreen({ navigationUI: 'hide' }).catch(() => pfOverlay.requestFullscreen()).catch(() => { });
+            await pfLockLandscapeIfNeeded();
+          } else if (pfOverlay.webkitRequestFullscreen) {
+            pfOverlay.webkitRequestFullscreen();
+            await pfLockLandscapeIfNeeded();
+          } else if (typeof pfVideo.webkitEnterFullscreen === 'function') {
+            pfVideo.webkitEnterFullscreen();
+          }
+        } else {
+          pfUnlockOrientation();
+          if (document.exitFullscreen) await document.exitFullscreen().catch(() => { });
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+        pfSyncFullscreenIcon();
+      };
+
+      const onFullscreenChange = () => {
+        pfSyncFullscreenIcon();
+        const fsEl = pfGetFullscreenElement();
+        if (fsEl === pfOverlay) {
+          pfLockLandscapeIfNeeded();
+        } else if (!fsEl) {
+          pfUnlockOrientation();
+        }
+      };
+      document.addEventListener('fullscreenchange', onFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+      // Global Wiring
+      document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        applyTheme(appShell.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+      document.querySelectorAll('.accent-dot').forEach((dot) => {
+        dot.addEventListener('click', () => applyAccent(dot.dataset.accentPick));
+      });
+
+      document.getElementById('btnDirBack').addEventListener('click', () => {
+        if (!state.path) return;
+        const parts = state.path.split('/').filter(Boolean);
+        parts.pop();
+        loadDirectory(parts.join('/'));
+      });
+
+      document.getElementById('btnViewList').addEventListener('click', () => {
+        state.viewMode = 'list';
+        localStorage.setItem('orbit_view_mode', 'list');
+        document.getElementById('btnViewList').classList.add('active');
+        document.getElementById('btnViewGrid').classList.remove('active');
+        renderExplorer();
+      });
+
+      document.getElementById('btnViewGrid').addEventListener('click', () => {
+        state.viewMode = 'grid';
+        localStorage.setItem('orbit_view_mode', 'grid');
+        document.getElementById('btnViewGrid').classList.add('active');
+        document.getElementById('btnViewList').classList.remove('active');
+        renderExplorer();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        if (state.tab === 'files') renderExplorer();
+        if (state.tab === 'videos') renderVideosGrid();
+        if (state.tab === 'music') renderCurrentMusicView();
+        if (state.tab === 'photos') renderPhotosGrid();
+      });
+
+      const searchInput = document.getElementById('searchInput');
+      const btnClearSearch = document.getElementById('btnClearSearch');
+      searchInput.addEventListener('input', () => {
+        state.search = searchInput.value;
+        btnClearSearch.classList.toggle('hidden', !state.search);
+        if (state.tab === 'files') renderExplorer();
+        if (state.tab === 'videos') renderVideosGrid();
+        if (state.tab === 'music') renderCurrentMusicView();
+        if (state.tab === 'photos') renderPhotosGrid();
+      });
+      btnClearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        state.search = '';
+        btnClearSearch.classList.add('hidden');
+        if (state.tab === 'files') renderExplorer();
+        if (state.tab === 'videos') renderVideosGrid();
+        if (state.tab === 'music') renderCurrentMusicView();
+        if (state.tab === 'photos') renderPhotosGrid();
+      });
+
+      // Details, QR, Photo, Music & Playlist modal bindings
+      document.getElementById('btnCloseDetails').onclick = () => closeDetailsDrawer(false);
+      document.getElementById('detailsBackdrop').onclick = () => closeDetailsDrawer(false);
+
+      document.getElementById('btnOpenQr').onclick = () => {
+        const url = window.location.origin;
+        document.getElementById('connectUrlText').textContent = url;
+        renderQrCode(url);
+        openModalWithHistory('connectModal');
+      };
+      document.getElementById('btnCloseQr').onclick = () => closeModalWithHistory('connectModal', false);
+      document.getElementById('btnCopyUrl').onclick = () => {
+        navigator.clipboard?.writeText(window.location.origin).then(() => showToast('Connection URL copied')).catch(() => { });
+      };
+
+      document.getElementById('btnPhotoPrev').onclick = () => openPhotoLightbox((state.photoIndex - 1 + state.photoItems.length) % state.photoItems.length);
+      document.getElementById('btnPhotoNext').onclick = () => openPhotoLightbox((state.photoIndex + 1) % state.photoItems.length);
+      document.getElementById('btnPhotoClose').onclick = () => closePhotoLightbox(false);
+      document.getElementById('btnSlideshow').onclick = () => {
+        if (state.slideshowTimer) {
+          closePhotoLightbox();
+        } else if (state.photoItems.length > 0) {
+          openPhotoLightbox(0);
+          state.slideshowTimer = setInterval(() => openPhotoLightbox((state.photoIndex + 1) % state.photoItems.length), 3500);
+          document.getElementById('btnSlideshow').textContent = 'Pause Slideshow';
+        }
+      };
+
+      // Music Bar Events
+      document.getElementById('musicBarLikeBtn').onclick = () => {
+        const track = state.musicQueue[state.musicIndex];
+        if (track) toggleLikeSong(track);
+      };
+      document.getElementById('btnMusicPlayPause').onclick = () => {
+        if (!audioPlayer.src && state.musicQueue.length > 0) { playMusicAtIndex(0); return; }
+        if (audioPlayer.paused) audioPlayer.play().catch(() => { }); else audioPlayer.pause();
+      };
+      document.getElementById('btnMusicPrev').onclick = () => {
+        if (audioPlayer.currentTime > 3) { audioPlayer.currentTime = 0; return; }
+        if (state.musicQueue.length > 0) playMusicAtIndex((state.musicIndex - 1 + state.musicQueue.length) % state.musicQueue.length);
+      };
+      document.getElementById('btnMusicNext').onclick = () => {
+        if (state.musicQueue.length === 0) return;
+        if (state.repeatMode === 2) { audioPlayer.currentTime = 0; audioPlayer.play().catch(() => { }); return; }
+        if (state.isShuffle && state.musicQueue.length > 1) {
+          let next = Math.floor(Math.random() * state.musicQueue.length);
+          if (next === state.musicIndex) next = (next + 1) % state.musicQueue.length;
+          playMusicAtIndex(next);
+        } else if (state.musicIndex + 1 < state.musicQueue.length) {
+          playMusicAtIndex(state.musicIndex + 1);
+        } else if (state.repeatMode === 1) {
+          playMusicAtIndex(0);
+        }
+      };
+      document.getElementById('btnMusicShuffle').onclick = () => {
+        state.isShuffle = !state.isShuffle;
+        document.getElementById('btnMusicShuffle').style.color = state.isShuffle ? 'var(--accent)' : 'var(--fg-soft)';
+        showToast(state.isShuffle ? 'Shuffle ON' : 'Shuffle OFF');
+      };
+      document.getElementById('btnMusicRepeat').onclick = () => {
+        state.repeatMode = (state.repeatMode + 1) % 3;
+        const b = document.getElementById('btnMusicRepeat');
+        b.style.color = state.repeatMode > 0 ? 'var(--accent)' : 'var(--fg-soft)';
+        b.title = state.repeatMode === 0 ? 'Repeat: Off' : (state.repeatMode === 1 ? 'Repeat: All' : 'Repeat: One');
+        showToast(b.title);
+      };
+      document.getElementById('musicSlider').oninput = (e) => {
+        if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+          audioPlayer.currentTime = (parseFloat(e.target.value) / 100) * audioPlayer.duration;
+        }
+      };
+      document.getElementById('musicVolumeSlider').oninput = (e) => { audioPlayer.volume = parseFloat(e.target.value); };
+      document.getElementById('btnCloseMusicBar').onclick = () => { audioPlayer.pause(); document.getElementById('musicBar').classList.remove('open'); };
+
+      audioPlayer.addEventListener('timeupdate', () => {
+        if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+          document.getElementById('musicSlider').value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+          document.getElementById('musicTimeCurrent').textContent = formatClock(audioPlayer.currentTime);
+          document.getElementById('musicTimeTotal').textContent = formatClock(audioPlayer.duration);
+        }
+      });
+      audioPlayer.addEventListener('play', () => {
+        document.getElementById('mbIconPlay').classList.add('hidden');
+        document.getElementById('mbIconPause').classList.remove('hidden');
+      });
+      audioPlayer.addEventListener('pause', () => {
+        document.getElementById('mbIconPlay').classList.remove('hidden');
+        document.getElementById('mbIconPause').classList.add('hidden');
+      });
+      audioPlayer.addEventListener('ended', () => document.getElementById('btnMusicNext').click());
+
+      document.getElementById('btnPlayAllMusic').onclick = () => {
+        const tr = getCurrentViewTracks();
+        if (tr.length) { state.musicQueue = [...tr]; playMusicAtIndex(0); }
+      };
+      document.getElementById('btnShufflePlayMusic').onclick = () => {
+        const tr = getCurrentViewTracks();
+        if (tr.length) {
+          state.isShuffle = true;
+          document.getElementById('btnMusicShuffle').style.color = 'var(--accent)';
+          state.musicQueue = [...tr].sort(() => Math.random() - 0.5);
+          playMusicAtIndex(0);
+        }
+      };
+      document.getElementById('btnDeletePlaylist').onclick = () => {
+        if (state.playlistView === 'all' || state.playlistView === 'liked') return;
+        delete state.playlists[state.playlistView];
+        savePlaylists();
+        state.playlistView = 'all';
+        renderPlaylistPills();
+        renderCurrentMusicView();
+      };
+
+      document.getElementById('btnOpenNewPlaylist').onclick = () => {
+        document.getElementById('newPlaylistInput').value = '';
+        openModalWithHistory('newPlaylistModal');
+        setTimeout(() => document.getElementById('newPlaylistInput').focus(), 50);
+      };
+      document.getElementById('btnCloseNewPlaylist').onclick = () => closeModalWithHistory('newPlaylistModal', false);
+      document.getElementById('btnCancelNewPlaylist').onclick = () => closeModalWithHistory('newPlaylistModal', false);
+      document.getElementById('btnConfirmNewPlaylist').onclick = () => {
+        const name = document.getElementById('newPlaylistInput').value.trim();
+        if (!name || name.toLowerCase() === 'all' || name.toLowerCase() === 'liked' || state.playlists[name]) return;
+        state.playlists[name] = [];
+        savePlaylists();
+        closeModalWithHistory('newPlaylistModal', false);
+        state.playlistView = name;
+        renderPlaylistPills();
+        renderCurrentMusicView();
+      };
+
+      document.getElementById('btnCloseAddPlaylist').onclick = () => closeModalWithHistory('addToPlaylistModal', false);
+      document.getElementById('btnQuickCreateAdd').onclick = () => {
+        const name = document.getElementById('quickNewPlaylistInput').value.trim();
+        if (!name) return;
+        if (!state.playlists[name]) state.playlists[name] = [];
+        const t = state.selectedTrackForPlaylist;
+        if (t && !state.playlists[name].some((x) => x.fileId === t.fileId)) state.playlists[name].push(t);
+        savePlaylists();
+        renderPlaylistPills();
+        closeModalWithHistory('addToPlaylistModal', false);
+        state.playlistView = name;
+        renderCurrentMusicView();
+      };
+
+      document.getElementById('btnCloseTmdbFix').onclick = () => closeModalWithHistory('tmdbFixModal', false);
+      document.getElementById('btnTmdbFixSearch').onclick = () => runTmdbFixSearch();
+      document.getElementById('tmdbFixTypeSelect').onchange = () => runTmdbFixSearch();
+      document.getElementById('btnTmdbClearOverride').onclick = () => clearTmdbOverride();
+      document.getElementById('tmdbFixQueryInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); runTmdbFixSearch(); }
+      });
+
+      // Browser / Mobile Back Button Navigation
+      window.addEventListener('popstate', async (e) => {
+        const target = e.state;
+        if (pf.open && !(target?.kind === 'overlay' && target.overlay === 'video')) {
+          closeVideoPlayer(true);
+        }
+        if (isModalOpen('photoModal') && !(target?.kind === 'overlay' && target.overlay === 'photo')) {
+          closePhotoLightbox(true);
+        }
+        if (!document.getElementById('detailsDrawer').classList.contains('hidden') && !(target?.kind === 'overlay' && target.overlay === 'details')) {
+          closeDetailsDrawer(true);
+        }
+        ['connectModal', 'newPlaylistModal', 'addToPlaylistModal', 'tmdbFixModal'].forEach((id) => {
+          if (isModalOpen(id) && !(target?.kind === 'overlay' && target.overlay === 'modal' && target.modalId === id)) {
+            closeModalWithHistory(id, true);
+          }
+        });
+
+        if (target && target.kind === 'view') {
+          if (target.tab && target.tab !== state.tab) {
+            switchTab(target.tab, 'none');
+          }
+          if (target.tab === 'files' && target.shareId) {
+            const targetPath = target.path || '';
+            if (target.shareId !== state.shareId || targetPath !== state.path) {
+              state.shareId = target.shareId;
+              renderSharesSidebar();
+              await loadDirectory(targetPath, 'none');
+            }
+          }
+        }
+      });
+
+      // Global Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName?.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+          if (e.key === 'Escape') document.activeElement.blur();
+          return;
+        }
+        if (pf.open) {
+          if (e.key === 'Escape') {
+            if (pf.openPopup) pfClosePopups();
+            else if (pf.locked) document.getElementById('pfBtnUnlock').click();
+            else closeVideoPlayer(false);
+            return;
+          }
+          if (pf.locked) return;
+          if (e.code === 'Space' || e.key === 'k' || e.key === 'K') { e.preventDefault(); document.getElementById('pfBtnPlayPause').click(); }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); pfVideo.currentTime = Math.max(0, pfVideo.currentTime - 10); showSeekRipple('pfSeekLeft'); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); pfVideo.currentTime = Math.min(pfVideo.duration || pfVideo.currentTime + 10, pfVideo.currentTime + 10); showSeekRipple('pfSeekRight'); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); pf.muted = false; pfApplyVolume(pf.volPercent + 5); pfShowToast(`Volume ${pf.volPercent}%`); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); pfApplyVolume(pf.volPercent - 5); pfShowToast(`Volume ${pf.volPercent}%`); }
+          else if (e.key === 'm' || e.key === 'M') { document.getElementById('pfBtnMute').click(); }
+          else if (e.key === 'f' || e.key === 'F') { document.getElementById('pfBtnFullscreen').click(); }
+          else if (e.key === 'l' || e.key === 'L') { document.getElementById('pfBtnLock').click(); }
+          else if (e.key === 'c' || e.key === 'C') {
+            if (pf.subTracks.length > 0) {
+              pfSelectSubtitle(pf.activeSubIdx >= 0 ? -1 : 0);
+              pfShowToast(pf.activeSubIdx >= 0 ? 'Subtitles on' : 'Subtitles off');
+            } else if (pf.remoteSubTracks.length > 0) {
+              const target = pf.remoteSubTracks.find((t) => t.isDefault) || pf.remoteSubTracks[0];
+              pfActivateRemoteSubtitle(target);
+            }
+          }
+          return;
+        }
+
+        if (document.getElementById('photoModal').classList.contains('open')) {
+          if (e.key === 'ArrowLeft') document.getElementById('btnPhotoPrev').click();
+          else if (e.key === 'ArrowRight') document.getElementById('btnPhotoNext').click();
+          else if (e.key === 'Escape') closePhotoLightbox(false);
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          if (!document.getElementById('detailsDrawer').classList.contains('hidden')) closeDetailsDrawer(false);
+          ['connectModal', 'newPlaylistModal', 'addToPlaylistModal', 'tmdbFixModal'].forEach((id) => {
+            if (isModalOpen(id)) closeModalWithHistory(id, false);
+          });
+        }
+      });
+
+      // Boot
+      window.addEventListener('DOMContentLoaded', async () => {
+        applyTheme(localStorage.getItem('orbit_theme') || 'dark');
+        applyAccent(localStorage.getItem('orbit_accent') || 'cyan');
+        document.getElementById('btnViewList').classList.toggle('active', state.viewMode === 'list');
+        document.getElementById('btnViewGrid').classList.toggle('active', state.viewMode === 'grid');
+        renderContinueWatching();
+        renderPlaylistPills();
+        await Promise.all([loadServerStatus(), loadShares()]);
+      });
+    })();
+  </script>
+</body>
+
+</html>

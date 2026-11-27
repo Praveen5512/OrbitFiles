@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:fillColor="#162238"
+        android:pathData="M0,120 Q160,80 320,130 L320,180 L0,180 Z" />
+    <path
+        android:fillColor="#1E3A8A"
+        android:pathData="M48,54h52a14,14 0 0 1 14,14v44a14,14 0 0 1 -14,14H48a14,14 0 0 1 -14,-14V68a14,14 0 0 1 14,-14z" />
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M74,69a21,21 0 1 0 21,21 21,21 0 0 0 -21,-21zM74,103a13,13 0 1 1 13,-13 13,13 0 0 1 -13,13z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M74,83a7,7 0 1 0 7,7 7,7 0 0 0 -7,-7z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M93,71m-5,0a5,5 0 1 1 10,0a5,5 0 1 1 -10,0" />
+    <!-- Geometric "ORBIT" mark accent bars -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M134,74h132v14h-132z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M134,98h88v8h-88z" />
+</vector>
