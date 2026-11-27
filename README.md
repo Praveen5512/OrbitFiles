@@ -7,6 +7,7 @@
 [![Android](https://img.shields.io/badge/Android-API%2026--34-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/)
 [![HTTP 206](https://img.shields.io/badge/Streaming-RFC%207233%20HTTP%20206-00E5FF?style=flat-square)](#architecture--local-rest-api)
 [![Web UI](https://img.shields.io/badge/Web%20Explorer-100%25%20Offline-0F172A?style=flat-square)](#100-offline-web-explorer)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 **Orbit Files** is a native Android file manager and local Wi-Fi / Hotspot media server built with Kotlin and Jetpack Compose (Material 3). It pairs fast on-device file management with an embedded **RFC 7233 HTTP 206** byte-range streaming server, automatic **NSD / mDNS** LAN discovery, a **100% offline web explorer** + cinema video player, and a **zero-dependency embedded MKV/MP4 & external `.srt`/`.vtt` subtitle engine**.
 
@@ -172,3 +173,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk && adb shell am start -
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `WAKE_LOCK` | Keeping the file server responsive in the background with screen off or app minimized. |
 | `POST_NOTIFICATIONS` | Showing the active server status notification with the one-tap **Stop Server** button (Android 13+). |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Optional prompt on the **Share** tab to prevent aggressive OEM battery killers from pausing active streams. |
+
+---
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
