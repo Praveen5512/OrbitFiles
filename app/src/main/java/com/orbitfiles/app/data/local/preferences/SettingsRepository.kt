@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.orbitfiles.app.domain.model.AppSettings
 import com.orbitfiles.app.domain.model.AutoGroupType
 import com.orbitfiles.app.domain.model.ConflictPolicy
+import com.orbitfiles.app.domain.model.ServerMode
 import com.orbitfiles.app.domain.model.SharedFolder
 import com.orbitfiles.app.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +46,8 @@ class SettingsRepository(private val context: Context) {
         val SERVER_PORT = intPreferencesKey("server_port")
         val SERVER_NAME = stringPreferencesKey("server_name")
         val TMDB_API_KEY = stringPreferencesKey("tmdb_api_key")
+        val SERVER_MODE = stringPreferencesKey("server_mode")
+        val MAX_SERVER_PROFILES = intPreferencesKey("max_server_profiles")
     }
 
     private val defaultServerName: String by lazy {
@@ -60,6 +63,9 @@ class SettingsRepository(private val context: Context) {
         val policy = runCatching { ConflictPolicy.valueOf(policyName) }.getOrDefault(ConflictPolicy.RENAME)
         val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
         val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
+        val serverModeName = prefs[Keys.SERVER_MODE] ?: ServerMode.FILE_SERVER.name
+        val serverMode = runCatching { ServerMode.valueOf(serverModeName) }.getOrDefault(ServerMode.FILE_SERVER)
+        val maxServerProfiles = (prefs[Keys.MAX_SERVER_PROFILES] ?: 4).coerceIn(1, 10)
         val disabledNames = prefs[Keys.DISABLED_AUTO_GROUPS].orEmpty()
         val enabledGroups = AutoGroupType.entries
             .filter { it.name !in disabledNames }
@@ -73,7 +79,9 @@ class SettingsRepository(private val context: Context) {
             messCheckIntervalHours = (prefs[Keys.MESS_INTERVAL_HOURS] ?: 6).coerceIn(1, 24),
             messMonitoringEnabled = prefs[Keys.MESS_MONITORING_ENABLED] ?: true,
             enabledAutoGroups = enabledGroups,
-            themeMode = themeMode
+            themeMode = themeMode,
+            serverMode = serverMode,
+            maxServerProfiles = maxServerProfiles
         )
     }
 
@@ -96,6 +104,15 @@ class SettingsRepository(private val context: Context) {
 
     val tmdbApiKeyFlow: Flow<String> = context.orbitSettingsDataStore.data.map { prefs ->
         prefs[Keys.TMDB_API_KEY]?.trim().orEmpty()
+    }
+
+    val serverModeFlow: Flow<ServerMode> = context.orbitSettingsDataStore.data.map { prefs ->
+        val raw = prefs[Keys.SERVER_MODE] ?: ServerMode.FILE_SERVER.name
+        runCatching { ServerMode.valueOf(raw) }.getOrDefault(ServerMode.FILE_SERVER)
+    }
+
+    val maxServerProfilesFlow: Flow<Int> = context.orbitSettingsDataStore.data.map { prefs ->
+        (prefs[Keys.MAX_SERVER_PROFILES] ?: 4).coerceIn(1, 10)
     }
 
     suspend fun getCurrent(): AppSettings = settingsFlow.first()
@@ -182,6 +199,18 @@ class SettingsRepository(private val context: Context) {
             } else {
                 it[Keys.TMDB_API_KEY] = cleaned
             }
+        }
+    }
+
+    suspend fun setServerMode(mode: ServerMode) {
+        context.orbitSettingsDataStore.edit {
+            it[Keys.SERVER_MODE] = mode.name
+        }
+    }
+
+    suspend fun setMaxServerProfiles(limit: Int) {
+        context.orbitSettingsDataStore.edit {
+            it[Keys.MAX_SERVER_PROFILES] = limit.coerceIn(1, 10)
         }
     }
 }

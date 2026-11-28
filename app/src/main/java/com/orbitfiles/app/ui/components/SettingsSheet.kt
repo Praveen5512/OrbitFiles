@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.orbitfiles.app.domain.model.AppSettings
+import com.orbitfiles.app.domain.model.ServerMode
 import com.orbitfiles.app.domain.model.ThemeMode
 import com.orbitfiles.app.ui.theme.OrbitColors
 
@@ -53,6 +54,8 @@ fun SettingsSheet(
     tmdbApiKey: String,
     onDismiss: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onServerModeChange: (ServerMode) -> Unit,
+    onMaxServerProfilesChange: (Int) -> Unit,
     onRequestAllFilesAccess: () -> Unit,
     onRequestNotifications: () -> Unit,
     onSaveTmdbApiKey: (String) -> Unit,
@@ -114,6 +117,105 @@ fun SettingsSheet(
                                 color = if (selected) OrbitColors.OnPrimary else OrbitColors.OnSurface,
                                 modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp)
                             )
+                        }
+                    }
+                }
+            }
+
+            // Web Server Mode & Synced Profiles (configured inside Settings)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = OrbitColors.SlateTonal,
+                border = BorderStroke(1.dp, OrbitColors.SlateOutline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "WEB SERVER MODE & PROFILES",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OrbitColors.SlateMuted
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ServerMode.entries.forEach { mode ->
+                            val selected = settings.serverMode == mode
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) OrbitColors.Primary else OrbitColors.SurfaceContainerLowest,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) OrbitColors.Primary else OrbitColors.SlateOutline
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tvFocusHighlight(RoundedCornerShape(12.dp))
+                                    .clickable { onServerModeChange(mode) }
+                            ) {
+                                Text(
+                                    text = mode.label.removeSuffix(" Server"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) OrbitColors.OnPrimary else OrbitColors.OnSurface,
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 10.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "${settings.serverMode.label}: ${settings.serverMode.subtitle}. Refresh open browser tabs after switching.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OrbitColors.SlateMuted
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Max Server Profiles",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = OrbitColors.OnSurface
+                            )
+                            Text(
+                                text = "Default Guest profile is always available. Up to ${settings.maxServerProfiles} synced users.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OrbitColors.SlateMuted
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (settings.maxServerProfiles > 1) {
+                                        onMaxServerProfilesChange(settings.maxServerProfiles - 1)
+                                    }
+                                },
+                                enabled = settings.maxServerProfiles > 1
+                            ) {
+                                Text("-")
+                            }
+                            Text(
+                                text = settings.maxServerProfiles.toString(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OrbitColors.OnSurface,
+                                modifier = Modifier.padding(horizontal = 6.dp)
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    if (settings.maxServerProfiles < 10) {
+                                        onMaxServerProfilesChange(settings.maxServerProfiles + 1)
+                                    }
+                                },
+                                enabled = settings.maxServerProfiles < 10
+                            ) {
+                                Text("+")
+                            }
                         }
                     }
                 }

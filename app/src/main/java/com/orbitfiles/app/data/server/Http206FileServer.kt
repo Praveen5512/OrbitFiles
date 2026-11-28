@@ -2,6 +2,7 @@ package com.orbitfiles.app.data.server
 
 import com.orbitfiles.app.domain.engine.ByteRangeResult
 import com.orbitfiles.app.domain.engine.HttpRangeParser
+import com.orbitfiles.app.domain.engine.MediaFilenameParser
 import com.orbitfiles.app.domain.engine.PathSanitizer
 import com.orbitfiles.app.domain.model.NetworkAddressInfo
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -38,7 +39,10 @@ class Http206FileServer(
     private val webClientHtmlProvider: () -> String = { FALLBACK_WEB_CLIENT_HTML },
     private val deviceNameProvider: () -> String = { serverNameProvider() },
     private val subtitleProvider: SubtitleProvider? = null,
-    private val tmdbProvider: TmdbMetadataProvider? = null
+    private val tmdbProvider: TmdbMetadataProvider? = null,
+    private val serverModeProvider: () -> String = { "FILE_SERVER" },
+    private val profileProvider: ServerProfileProvider? = null,
+    private val audioMetadataProvider: AudioMetadataProvider? = null
 ) {
 
     private var serverSocket: ServerSocket? = null
@@ -121,17 +125,30 @@ class Http206FileServer(
                 val qIdx = rawTarget.indexOf('?')
                 val path = if (qIdx >= 0) rawTarget.substring(0, qIdx) else rawTarget
                 val queryParams = if (qIdx >= 0) parseQuery(rawTarget.substring(qIdx + 1)) else emptyMap()
-                val isPostTmdbAction = method == "POST" && (path == "/api/tmdb/override" || path == "/api/tmdb/clear")
-                if (method != "GET" && method != "HEAD" && !isPostTmdbAction) {
+                val isAllowedPost = method == "POST" && path in setOf(
+                    "/api/tmdb/override",
+                    "/api/tmdb/clear",
+                    "/api/profiles",
+                    "/api/profiles/state"
+                )
+                val isAllowedDelete = method == "DELETE" && path == "/api/profiles"
+                if (method != "GET" && method != "HEAD" && !isAllowedPost && !isAllowedDelete) {
                     writeTextResponse(output, 405, "Method Not Allowed", "text/plain; charset=UTF-8", "Method Not Allowed", headOnly = false)
                     runCatching { output.flush() }
                     return
                 }
 
+                val contentLength = headers["content-length"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val requestBody = if (isAllowedPost && contentLength in 1..MAX_JSON_BODY_BYTES) {
+                    readFixedBody(input, contentLength)
+                } else {
+                    ""
+                }
+
                 val headOnly = method == "HEAD"
                 val rangeHeader = headers["range"]
 
-                routeRequest(method, path, queryParams, rangeHeader, headOnly, output)
+                routeRequest(method, path, queryParams, rangeHeader, requestBody, headOnly, output)
                 runCatching { output.flush() }
             }
         } catch (_: IOException) {
@@ -146,6 +163,7 @@ class Http206FileServer(
         path: String,
         query: Map<String, String>,
         rangeHeader: String?,
+        requestBody: String,
         headOnly: Boolean,
         output: OutputStream
     ) {
@@ -174,6 +192,7 @@ class Http206FileServer(
                     ServerStatusDto(
                         status = "running",
                         mode = "SERVER",
+                        serverMode = serverModeProvider(),
                         serverName = serverNameProvider(),
                         deviceName = deviceNameProvider(),
                         streaming = false,
@@ -352,6 +371,146 @@ class Http206FileServer(
                 }
                 output.write(headersText.toByteArray(Charsets.US_ASCII))
                 if (!headOnly) output.write(bytes)
+            }
+
+            path == "/api/profiles" -> {
+                val store = profileProvider
+                if (store == null) {
+                    writeTextResponse(output, 404, "Not Found", "application/json; charset=UTF-8", """{"error":"Profiles not enabled"}""", headOnly)
+                    return
+                }
+                when (method) {
+                    "GET", "HEAD" -> {
+                        val payload = json.encodeToString(store.listProfiles())
+                        writeTextResponse(output, 200, "OK", "application/json; charset=UTF-8", payload, headOnly)
+                    }
+                    "POST" -> {
+                        val req = runCatching { json.decodeFromString<CreateProfileRequestDto>(requestBody) }.getOrNull()
+                        if (req == null) {
+                            writeTextResponse(output, 400, "Bad Request", "application/json; charset=UTF-8", """{"error":"Invalid JSON"}""", headOnly)
+                            return
+                        }
+                        when (val res = store.createProfile(req)) {
+                            is CreateProfileResult.Created -> {
+                                writeTextResponse(output, 201, "Created", "application/json; charset=UTF-8", json.encodeToString(res.profile), headOnly)
+                            }
+                            is CreateProfileResult.LimitReached -> {
+                                writeTextResponse(output, 409, "Conflict", "application/json; charset=UTF-8", """{"error":"Maximum profile limit (${res.maxProfiles}) reached"}""", headOnly)
+                            }
+                            is CreateProfileResult.Invalid -> {
+                                writeTextResponse(output, 400, "Bad Request", "application/json; charset=UTF-8", json.encodeToString(mapOf("error" to res.reason)), headOnly)
+                            }
+                        }
+                    }
+                    "DELETE" -> {
+                        val id = query["id"].orEmpty().trim()
+                        if (id.isEmpty() || !store.deleteProfile(id)) {
+                            writeTextResponse(output, 400, "Bad Request", "application/json; charset=UTF-8", """{"error":"Cannot delete profile"}""", headOnly)
+                            return
+                        }
+                        writeTextResponse(output, 200, "OK", "application/json; charset=UTF-8", """{"deleted":true}""", headOnly)
+                    }
+                    else -> {
+                        writeTextResponse(output, 405, "Method Not Allowed", "application/json; charset=UTF-8", """{"error":"Method Not Allowed"}""", headOnly)
+                    }
+                }
+            }
+
+            path == "/api/profiles/state" -> {
+                if (method != "POST") {
+                    writeTextResponse(output, 405, "Method Not Allowed", "application/json; charset=UTF-8", """{"error":"POST required"}""", headOnly)
+                    return
+                }
+                val store = profileProvider
+                if (store == null) {
+                    writeTextResponse(output, 404, "Not Found", "application/json; charset=UTF-8", """{"error":"Profiles not enabled"}""", headOnly)
+                    return
+                }
+                val req = runCatching { json.decodeFromString<UpdateProfileStateRequestDto>(requestBody) }.getOrNull()
+                if (req == null) {
+                    writeTextResponse(output, 400, "Bad Request", "application/json; charset=UTF-8", """{"error":"Invalid JSON"}""", headOnly)
+                    return
+                }
+                val updated = store.updateProfileState(req)
+                if (updated == null) {
+                    writeTextResponse(output, 404, "Not Found", "application/json; charset=UTF-8", """{"error":"Profile not found"}""", headOnly)
+                    return
+                }
+                writeTextResponse(output, 200, "OK", "application/json; charset=UTF-8", json.encodeToString(updated), headOnly)
+            }
+
+            path == "/api/video/library" -> {
+                val items = dataSource.aggregateMedia("video").map { entry ->
+                    val encodedId = ServerFileEntry.urlEncode(entry.id)
+                    val parentRel = entry.relativePath.substringBeforeLast('/', "")
+                    val parentName = parentRel.substringAfterLast('/').takeIf { it.isNotBlank() } ?: entry.shareName
+                    val parsed = MediaFilenameParser.parse(entry.name, parentName)
+                    val folderDisplay = if (parentRel.isBlank()) entry.shareName else "${entry.shareName}/$parentRel"
+                    VideoLibraryItemDto(
+                        id = encodedId,
+                        fileId = "${entry.shareId}:$encodedId",
+                        shareId = entry.shareId,
+                        shareName = entry.shareName,
+                        name = entry.name,
+                        size = entry.size,
+                        lastModified = entry.lastModified,
+                        mimeType = entry.mimeType,
+                        relativePath = entry.relativePath,
+                        folderPath = folderDisplay,
+                        streamUrl = entry.streamUrl,
+                        downloadUrl = entry.downloadUrl,
+                        parsedTitle = parsed.title.ifBlank { entry.name.substringBeforeLast('.') },
+                        parsedYear = parsed.year,
+                        season = parsed.season,
+                        episode = parsed.episode,
+                        isTv = parsed.isTv,
+                        resolution = extractResolutionBadge(entry.name),
+                        codec = extractCodecBadge(entry.name),
+                        container = entry.name.substringAfterLast('.', "").uppercase().ifBlank { "VIDEO" }
+                    )
+                }
+                writeTextResponse(output, 200, "OK", "application/json; charset=UTF-8", json.encodeToString(items), headOnly)
+            }
+
+            path == "/api/audio/library" -> {
+                val tracks = audioMetadataProvider?.listAudioLibrary().orEmpty()
+                writeTextResponse(output, 200, "OK", "application/json; charset=UTF-8", json.encodeToString(tracks), headOnly)
+            }
+
+            path == "/api/audio/art" -> {
+                val key = query["key"].orEmpty()
+                val art = audioMetadataProvider?.openArtworkBytes(key)
+                if (art == null) {
+                    writeTextResponse(output, 404, "Not Found", "application/json; charset=UTF-8", """{"error":"Artwork not found"}""", headOnly)
+                    return
+                }
+                val (contentType, bytes) = art
+                val headersText = buildString {
+                    append("HTTP/1.1 200 OK\r\n")
+                    append("Content-Type: $contentType\r\n")
+                    append("Content-Length: ${bytes.size}\r\n")
+                    append("Cache-Control: public, max-age=86400\r\n")
+                    append("Access-Control-Allow-Origin: *\r\n")
+                    append("Connection: close\r\n")
+                    append("\r\n")
+                }
+                output.write(headersText.toByteArray(Charsets.US_ASCII))
+                if (!headOnly) output.write(bytes)
+            }
+
+            path == "/api/audio/lyrics" -> {
+                val shareId = query["shareId"].orEmpty()
+                val sanitized = PathSanitizer.sanitizeRelativePath(query["path"].orEmpty())
+                if (shareId.isBlank() || sanitized.isNullOrBlank()) {
+                    writeTextResponse(output, 400, "Bad Request", "application/json; charset=UTF-8", """{"error":"Invalid path"}""", headOnly)
+                    return
+                }
+                val lrc = audioMetadataProvider?.readSidecarLyrics(shareId, sanitized)
+                if (lrc == null) {
+                    writeTextResponse(output, 404, "Not Found", "application/json; charset=UTF-8", """{"error":"Lyrics not found"}""", headOnly)
+                    return
+                }
+                writeTextResponse(output, 200, "OK", "text/plain; charset=UTF-8", lrc, headOnly)
             }
 
             path.startsWith("/api/shares/") && path.contains("/files/") -> {
@@ -536,8 +695,41 @@ class Http206FileServer(
     }
 
     private fun writeEmptyResponse(output: OutputStream, code: Int, reason: String) {
-        val hdr = "HTTP/1.1 $code $reason\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        val hdr = "HTTP/1.1 $code $reason\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, HEAD, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
         output.write(hdr.toByteArray(Charsets.US_ASCII))
+    }
+
+    private fun readFixedBody(input: BufferedInputStream, length: Int): String {
+        if (length <= 0) return ""
+        val buf = ByteArray(length)
+        var offset = 0
+        while (offset < length) {
+            val read = input.read(buf, offset, length - offset)
+            if (read <= 0) break
+            offset += read
+        }
+        return String(buf, 0, offset, Charsets.UTF_8)
+    }
+
+    private fun extractResolutionBadge(name: String): String {
+        val lower = name.lowercase()
+        return when {
+            lower.contains("2160p") || lower.contains("4k") || lower.contains("uhd") -> "4K"
+            lower.contains("1080p") -> "1080p"
+            lower.contains("720p") -> "720p"
+            lower.contains("480p") -> "480p"
+            else -> "HD"
+        }
+    }
+
+    private fun extractCodecBadge(name: String): String {
+        val lower = name.lowercase()
+        return when {
+            lower.contains("hevc") || lower.contains("x265") || lower.contains("h265") || lower.contains("h.265") -> "HEVC"
+            lower.contains("av1") -> "AV1"
+            lower.contains("x264") || lower.contains("h264") || lower.contains("h.264") || lower.contains("x26") -> "x264"
+            else -> "Direct"
+        }
     }
 
     private fun readLine(input: BufferedInputStream): String? {
@@ -586,6 +778,7 @@ class Http206FileServer(
     private data class ServerStatusDto(
         val status: String,
         val mode: String,
+        val serverMode: String = "FILE_SERVER",
         val serverName: String,
         val deviceName: String,
         val streaming: Boolean,
@@ -595,6 +788,30 @@ class Http206FileServer(
         val addresses: List<StatusAddressDto>,
         val sharesCount: Int,
         val tmdbConfigured: Boolean = false
+    )
+
+    @Serializable
+    private data class VideoLibraryItemDto(
+        val id: String,
+        val fileId: String,
+        val shareId: String,
+        val shareName: String,
+        val name: String,
+        val size: Long,
+        val lastModified: Long,
+        val mimeType: String,
+        val relativePath: String,
+        val folderPath: String,
+        val streamUrl: String,
+        val downloadUrl: String,
+        val parsedTitle: String,
+        val parsedYear: Int? = null,
+        val season: Int? = null,
+        val episode: Int? = null,
+        val isTv: Boolean = false,
+        val resolution: String = "HD",
+        val codec: String = "Direct",
+        val container: String = "VIDEO"
     )
 
     @Serializable
@@ -623,7 +840,11 @@ class Http206FileServer(
     )
 
     companion object {
-        private val json = Json { encodeDefaults = true }
+        private val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+        private const val MAX_JSON_BODY_BYTES = 512 * 1024
         private const val SAMPLE_TEXT = "OrbitFiles HTTP 206 Byte-Range Verification Sample. 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
         private val FALLBACK_WEB_CLIENT_HTML = """

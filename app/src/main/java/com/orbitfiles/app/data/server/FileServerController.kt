@@ -8,7 +8,10 @@ import androidx.core.content.ContextCompat
 import com.orbitfiles.app.data.local.preferences.SettingsRepository
 import com.orbitfiles.app.domain.model.DiscoveredServer
 import com.orbitfiles.app.domain.model.FileServerState
+import com.orbitfiles.app.domain.model.ServerMode
 import com.orbitfiles.app.domain.model.SharedFolder
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +30,8 @@ class FileServerController(
     private val cachedShares = MutableStateFlow<List<SharedFolder>>(emptyList())
     private val cachedServerName = MutableStateFlow("OrbitFiles")
     private val cachedTmdbApiKey = MutableStateFlow("")
+    private val cachedServerMode = MutableStateFlow(ServerMode.FILE_SERVER)
+    private val cachedMaxProfiles = MutableStateFlow(4)
 
     private val shareDataSource = AndroidShareDataSource(
         context = context,
@@ -43,11 +48,24 @@ class FileServerController(
         apiKeyProvider = { cachedTmdbApiKey.value }
     )
 
-    private val cachedWebHtml: String by lazy {
-        runCatching {
-            context.assets.open("web/index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
-        }.getOrDefault("")
-    }
+    private val profileStore = FileServerProfileStore(
+        storageFile = File(context.filesDir, "orbit_server_profiles.json"),
+        maxProfilesProvider = { cachedMaxProfiles.value }
+    )
+
+    private val audioMetadataProvider = AndroidAudioMetadataProvider(
+        context = context,
+        dataSource = shareDataSource
+    )
+
+    private val cachedWebHtmlByAsset = ConcurrentHashMap<String, String>()
+
+    private fun loadWebAsset(assetPath: String): String =
+        cachedWebHtmlByAsset.getOrPut(assetPath) {
+            runCatching {
+                context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }.getOrDefault("")
+        }
 
     private val resolvedDeviceName: String by lazy {
         val settingName = runCatching {
@@ -71,13 +89,16 @@ class FileServerController(
         dataSource = shareDataSource,
         serverNameProvider = { cachedServerName.value },
         webClientHtmlProvider = {
-            cachedWebHtml.ifBlank {
-                "<html><body><h3>Orbit Files</h3><p>Web interface asset missing.</p></body></html>"
+            loadWebAsset(cachedServerMode.value.assetPath).ifBlank {
+                "<html><body><h3>Orbit Files</h3><p>Web interface asset missing (${cachedServerMode.value.assetPath}).</p></body></html>"
             }
         },
         deviceNameProvider = { resolvedDeviceName },
         subtitleProvider = subtitleProvider,
-        tmdbProvider = tmdbProvider
+        tmdbProvider = tmdbProvider,
+        serverModeProvider = { cachedServerMode.value.name },
+        profileProvider = profileStore,
+        audioMetadataProvider = audioMetadataProvider
     )
 
     val nsdManager = NsdDiscoveryManager(context)
@@ -107,6 +128,16 @@ class FileServerController(
         scope.launch {
             settingsRepository.tmdbApiKeyFlow.collect { key ->
                 cachedTmdbApiKey.value = key
+            }
+        }
+        scope.launch {
+            settingsRepository.serverModeFlow.collect { mode ->
+                cachedServerMode.value = mode
+            }
+        }
+        scope.launch {
+            settingsRepository.maxServerProfilesFlow.collect { max ->
+                cachedMaxProfiles.value = max
             }
         }
     }

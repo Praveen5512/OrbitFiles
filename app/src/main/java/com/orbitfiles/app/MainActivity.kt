@@ -526,6 +526,17 @@ private fun OrbitMainScreen(
             onThemeModeChange = { mode ->
                 coroutineScope.launch { container.settingsRepository.setThemeMode(mode) }
             },
+            onServerModeChange = { mode ->
+                coroutineScope.launch {
+                    container.settingsRepository.setServerMode(mode)
+                    snackbarHostState.showSnackbar("Web portal set to ${mode.label}")
+                }
+            },
+            onMaxServerProfilesChange = { limit ->
+                coroutineScope.launch {
+                    container.settingsRepository.setMaxServerProfiles(limit)
+                }
+            },
             onRequestAllFilesAccess = requestStorageAccess,
             onRequestNotifications = requestNotificationAccess,
             onSaveTmdbApiKey = { newKey ->
