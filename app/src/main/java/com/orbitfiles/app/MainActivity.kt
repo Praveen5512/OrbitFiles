@@ -365,11 +365,14 @@ private fun OrbitMainScreen(
         "${FormatUtils.formatBytes(it.freeBytes)} free"
     }.orEmpty()
 
+    val isFullscreenNetworkMedia = currentTab == OrbitTab.NETWORK &&
+        (networkState.activeVideoPlayback != null || networkState.showFullAudioPlayer)
+
     Scaffold(
         containerColor = OrbitColors.Surface,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (!isWideLayout) {
+            if (!isWideLayout && !isFullscreenNetworkMedia) {
                 OrbitTopBar(
                     subtitle = currentTab.label,
                     storageSummary = storageSummary,
@@ -380,7 +383,7 @@ private fun OrbitMainScreen(
             }
         },
         bottomBar = {
-            if (!isWideLayout) {
+            if (!isWideLayout && !isFullscreenNetworkMedia) {
                 OrbitBottomNavBar(
                     currentTab = currentTab,
                     onSelectTab = navigateToTab
@@ -393,11 +396,11 @@ private fun OrbitMainScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(
-                    horizontal = if (isTv) 20.dp else 0.dp,
-                    vertical = if (isTv) 12.dp else 0.dp
+                    horizontal = if (isTv && !isFullscreenNetworkMedia) 20.dp else 0.dp,
+                    vertical = if (isTv && !isFullscreenNetworkMedia) 12.dp else 0.dp
                 )
         ) {
-            if (isWideLayout) {
+            if (isWideLayout && !isFullscreenNetworkMedia) {
                 OrbitNavigationRail(
                     currentTab = currentTab,
                     isDarkActive = isDarkActive,
@@ -410,7 +413,7 @@ private fun OrbitMainScreen(
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                 NavHost(
                     navController = navController,
-                    startDestination = OrbitTab.FILES.route
+                    startDestination = if (isTv) OrbitTab.NETWORK.route else OrbitTab.FILES.route
                 ) {
                     composable(OrbitTab.FILES.route) {
                         FilesScreen(
@@ -484,6 +487,7 @@ private fun OrbitMainScreen(
                             onStartDiscovery = networkViewModel::startDiscovery,
                             onStopDiscovery = networkViewModel::stopDiscovery,
                             onRefreshDiscovery = networkViewModel::refreshDiscovery,
+                            onConnectByAddress = networkViewModel::connectByAddress,
                             onOpenServer = networkViewModel::openServer,
                             onOpenShare = { share -> networkViewModel.openDirectory(share, "") },
                             onOpenDirectory = networkViewModel::openDirectory,
@@ -509,7 +513,32 @@ private fun OrbitMainScreen(
                                         snackbarHostState.showSnackbar("No browser app found")
                                     }
                                 }
-                            }
+                            },
+                            onSelectProfile = networkViewModel::selectProfile,
+                            onSetVideoFilter = networkViewModel::setVideoFilter,
+                            onOpenTvShow = networkViewModel::openTvShow,
+                            onSelectShowSeason = networkViewModel::selectShowSeason,
+                            onCloseTvShow = networkViewModel::closeTvShow,
+                            onPlayRemoteVideo = networkViewModel::openRemoteVideo,
+                            onOpenRemoteFileVideo = networkViewModel::openRemoteFileAsVideo,
+                            nextEpisodeForVideo = networkViewModel::computeNextEpisode,
+                            onLoadSubtitles = networkViewModel::fetchRemoteSubtitles,
+                            onLoadSubtitleText = networkViewModel::fetchRemoteSubtitleText,
+                            onReportVideoProgress = networkViewModel::reportRemoteVideoProgress,
+                            onCloseRemoteVideo = networkViewModel::closeRemoteVideo,
+                            onSetMusicTab = networkViewModel::setMusicTab,
+                            onOpenMusicGroup = networkViewModel::openMusicGroup,
+                            onCloseMusicGroup = networkViewModel::closeMusicGroup,
+                            onPlayAudioTrack = networkViewModel::playAudioTrack,
+                            onToggleAudioPlayPause = networkViewModel::toggleAudioPlayPause,
+                            onNextAudioTrack = networkViewModel::playNextAudio,
+                            onPrevAudioTrack = networkViewModel::playPrevAudio,
+                            onSeekAudioTo = networkViewModel::seekAudioTo,
+                            onToggleAudioLike = networkViewModel::toggleAudioLike,
+                            onToggleAudioShuffle = networkViewModel::toggleAudioShuffle,
+                            onToggleAudioRepeat = networkViewModel::toggleAudioRepeat,
+                            onSetShowFullAudioPlayer = networkViewModel::setShowFullAudioPlayer,
+                            onLoadRemoteImage = networkViewModel::loadRemoteImageBitmap
                         )
                     }
                 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Dns
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WifiFind
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -36,23 +39,35 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.orbitfiles.app.data.server.SubtitleTrackInfo
 import com.orbitfiles.app.domain.engine.FileClassifier
 import com.orbitfiles.app.domain.engine.FormatUtils
 import com.orbitfiles.app.domain.model.DiscoveredServer
+import com.orbitfiles.app.domain.model.FileCategory
+import com.orbitfiles.app.domain.model.RemoteAudioTrack
 import com.orbitfiles.app.domain.model.RemoteFileEntry
 import com.orbitfiles.app.domain.model.RemoteShare
+import com.orbitfiles.app.domain.model.RemoteVideoItem
+import com.orbitfiles.app.domain.model.ServerMode
 import com.orbitfiles.app.ui.components.CategoryIconBox
 import com.orbitfiles.app.ui.components.StatusPill
+import com.orbitfiles.app.ui.components.rememberIsTv
 import com.orbitfiles.app.ui.components.tvFocusHighlight
 import com.orbitfiles.app.ui.theme.OrbitColors
 
@@ -62,6 +77,7 @@ fun NetworkScreen(
     onStartDiscovery: () -> Unit,
     onStopDiscovery: () -> Unit,
     onRefreshDiscovery: () -> Unit,
+    onConnectByAddress: (String) -> Unit,
     onOpenServer: (DiscoveredServer) -> Unit,
     onOpenShare: (RemoteShare) -> Unit,
     onOpenDirectory: (RemoteShare, String) -> Unit,
@@ -71,6 +87,31 @@ fun NetworkScreen(
     onCloseServer: () -> Unit,
     onPlayOrOpenRemoteFile: (String, RemoteFileEntry) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onSelectProfile: (String) -> Unit,
+    onSetVideoFilter: (String) -> Unit,
+    onOpenTvShow: (String, Int) -> Unit,
+    onSelectShowSeason: (Int) -> Unit,
+    onCloseTvShow: () -> Unit,
+    onPlayRemoteVideo: (RemoteVideoItem) -> Unit,
+    onOpenRemoteFileVideo: (String, RemoteFileEntry) -> Unit,
+    nextEpisodeForVideo: (RemoteVideoItem) -> RemoteVideoItem?,
+    onLoadSubtitles: suspend (RemoteVideoItem) -> List<SubtitleTrackInfo>,
+    onLoadSubtitleText: suspend (String) -> String?,
+    onReportVideoProgress: (RemoteVideoItem, Double, Double) -> Unit,
+    onCloseRemoteVideo: () -> Unit,
+    onSetMusicTab: (String) -> Unit,
+    onOpenMusicGroup: (String) -> Unit,
+    onCloseMusicGroup: () -> Unit,
+    onPlayAudioTrack: (RemoteAudioTrack, List<RemoteAudioTrack>) -> Unit,
+    onToggleAudioPlayPause: () -> Unit,
+    onNextAudioTrack: () -> Unit,
+    onPrevAudioTrack: () -> Unit,
+    onSeekAudioTo: (Long) -> Unit,
+    onToggleAudioLike: (RemoteAudioTrack) -> Unit,
+    onToggleAudioShuffle: () -> Unit,
+    onToggleAudioRepeat: () -> Unit,
+    onSetShowFullAudioPlayer: (Boolean) -> Unit,
+    onLoadRemoteImage: suspend (String) -> ImageBitmap?,
     modifier: Modifier = Modifier
 ) {
     DisposableEffect(Unit) {
@@ -79,28 +120,100 @@ fun NetworkScreen(
     }
 
     val activeServer = state.activeServer
-    if (activeServer == null) {
-        NearbyServersView(
-            state = state,
-            onRefreshDiscovery = onRefreshDiscovery,
-            onOpenServer = onOpenServer,
-            onOpenInBrowser = onOpenInBrowser,
-            modifier = modifier
-        )
-    } else {
-        RemoteExplorerView(
-            server = activeServer,
-            state = state,
-            onOpenShare = onOpenShare,
-            onOpenDirectory = onOpenDirectory,
-            onShowSharesList = onShowSharesList,
-            onNavigateUp = onNavigateUp,
-            onRetry = onRetry,
-            onCloseServer = onCloseServer,
-            onPlayOrOpenRemoteFile = onPlayOrOpenRemoteFile,
-            onOpenInBrowser = onOpenInBrowser,
-            modifier = modifier
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        if (activeServer == null) {
+            NearbyServersView(
+                state = state,
+                onRefreshDiscovery = onRefreshDiscovery,
+                onConnectByAddress = onConnectByAddress,
+                onOpenServer = onOpenServer,
+                onOpenInBrowser = onOpenInBrowser
+            )
+        } else {
+            when (state.connectedServerMode) {
+                ServerMode.VIDEO_SERVER -> RemoteVideoServerView(
+                    server = activeServer,
+                    state = state,
+                    onBack = onCloseServer,
+                    onRetry = onRetry,
+                    onOpenInBrowser = onOpenInBrowser,
+                    onSelectProfile = onSelectProfile,
+                    onSetFilter = onSetVideoFilter,
+                    onOpenShow = onOpenTvShow,
+                    onSelectShowSeason = onSelectShowSeason,
+                    onCloseShow = onCloseTvShow,
+                    onPlayVideo = onPlayRemoteVideo,
+                    onLoadRemoteImage = onLoadRemoteImage
+                )
+
+                ServerMode.MUSIC_SERVER -> RemoteMusicServerView(
+                    server = activeServer,
+                    state = state,
+                    onBack = onCloseServer,
+                    onRetry = onRetry,
+                    onOpenInBrowser = onOpenInBrowser,
+                    onSelectProfile = onSelectProfile,
+                    onSetMusicTab = onSetMusicTab,
+                    onOpenMusicGroup = onOpenMusicGroup,
+                    onCloseMusicGroup = onCloseMusicGroup,
+                    onPlayTrack = onPlayAudioTrack,
+                    onTogglePlayPause = onToggleAudioPlayPause,
+                    onNextTrack = onNextAudioTrack,
+                    onPrevTrack = onPrevAudioTrack,
+                    onSeekTo = onSeekAudioTo,
+                    onToggleLike = onToggleAudioLike,
+                    onToggleShuffle = onToggleAudioShuffle,
+                    onToggleRepeat = onToggleAudioRepeat,
+                    onSetShowFullPlayer = onSetShowFullAudioPlayer,
+                    onLoadRemoteImage = onLoadRemoteImage
+                )
+
+                ServerMode.FILE_SERVER -> RemoteExplorerView(
+                    server = activeServer,
+                    state = state,
+                    onOpenShare = onOpenShare,
+                    onOpenDirectory = onOpenDirectory,
+                    onShowSharesList = onShowSharesList,
+                    onNavigateUp = onNavigateUp,
+                    onRetry = onRetry,
+                    onCloseServer = onCloseServer,
+                    onOpenRemoteFileVideo = onOpenRemoteFileVideo,
+                    onPlayOrOpenRemoteFile = onPlayOrOpenRemoteFile,
+                    onOpenInBrowser = onOpenInBrowser
+                )
+            }
+
+            val videoPlayback = state.activeVideoPlayback
+            if (videoPlayback != null) {
+                PhonofilmVideoPlayerOverlay(
+                    server = activeServer,
+                    item = videoPlayback,
+                    resumePositionSec = state.activeVideoResumeSec,
+                    nextEpisode = nextEpisodeForVideo(videoPlayback),
+                    onPlayNextEpisode = onPlayRemoteVideo,
+                    onLoadSubtitles = onLoadSubtitles,
+                    onLoadSubtitleText = onLoadSubtitleText,
+                    onReportProgress = { pos, dur -> onReportVideoProgress(videoPlayback, pos, dur) },
+                    onOpenExternal = { streamUrl, vidItem ->
+                        onPlayOrOpenRemoteFile(
+                            streamUrl,
+                            RemoteFileEntry(
+                                id = vidItem.id,
+                                name = vidItem.name,
+                                isDirectory = false,
+                                size = vidItem.size,
+                                lastModified = vidItem.lastModified,
+                                mimeType = vidItem.mimeType,
+                                relativePath = vidItem.relativePath,
+                                streamUrl = vidItem.streamUrl,
+                                downloadUrl = vidItem.downloadUrl
+                            )
+                        )
+                    },
+                    onClose = onCloseRemoteVideo
+                )
+            }
+        }
     }
 }
 
@@ -108,10 +221,16 @@ fun NetworkScreen(
 private fun NearbyServersView(
     state: NetworkUiState,
     onRefreshDiscovery: () -> Unit,
+    onConnectByAddress: (String) -> Unit,
     onOpenServer: (DiscoveredServer) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isTv = rememberIsTv()
+    val horizontalPad = if (isTv) 28.dp else 16.dp
+    var showConnectDialog by remember { mutableStateOf(false) }
+    var ipInput by remember { mutableStateOf("") }
+
     val uniqueServers = remember(state.discoveredServers) {
         state.discoveredServers.distinctBy { "${it.host}:${it.port}" }
     }
@@ -120,7 +239,7 @@ private fun NearbyServersView(
         modifier = modifier
             .fillMaxSize()
             .background(OrbitColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = horizontalPad, end = horizontalPad, top = if (isTv) 16.dp else 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "header") {
@@ -136,20 +255,29 @@ private fun NearbyServersView(
                         color = OrbitColors.OnSurface
                     )
                     Text(
-                        text = "Auto-NSD discovery on local Wi-Fi / Hotspot",
+                        text = "Auto-NSD discovery & mode-aware LAN client",
                         style = MaterialTheme.typography.bodySmall,
                         color = OrbitColors.SlateMuted
                     )
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatusPill(
                         text = if (state.isScanning) "Scanning" else "Idle",
                         containerColor = if (state.isScanning) OrbitColors.EmeraldBg else OrbitColors.SlateTonal,
                         contentColor = if (state.isScanning) OrbitColors.EmeraldText else OrbitColors.SlateMuted
                     )
+                    OutlinedButton(
+                        onClick = { showConnectDialog = true },
+                        shape = CircleShape,
+                        modifier = Modifier.tvFocusHighlight(CircleShape)
+                    ) {
+                        Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Connect IP")
+                    }
                     IconButton(
                         onClick = onRefreshDiscovery,
                         modifier = Modifier.tvFocusHighlight(CircleShape)
@@ -182,7 +310,7 @@ private fun NearbyServersView(
                             imageVector = Icons.Rounded.WifiFind,
                             contentDescription = null,
                             tint = OrbitColors.Primary,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                         Text(
                             text = "No Nearby Servers Found",
@@ -190,47 +318,59 @@ private fun NearbyServersView(
                             color = OrbitColors.OnSurface
                         )
                         Text(
-                            text = "Scanning local Wi-Fi / Hotspot for Orbit Files servers (_http._tcp). Start HTTP sharing on another device or this phone to browse it here.",
+                            text = "Scanning local Wi-Fi / Hotspot for Orbit Files servers (_http._tcp). You can also connect directly by IP address.",
                             style = MaterialTheme.typography.bodySmall,
                             color = OrbitColors.SlateMuted
                         )
-                        OutlinedButton(
-                            onClick = onRefreshDiscovery,
-                            shape = CircleShape,
-                            modifier = Modifier.tvFocusHighlight(CircleShape)
-                        ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Refresh Scan")
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(
+                                onClick = onRefreshDiscovery,
+                                shape = CircleShape,
+                                modifier = Modifier.tvFocusHighlight(CircleShape)
+                            ) {
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Refresh Scan")
+                            }
+                            Button(
+                                onClick = { showConnectDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = OrbitColors.Primary),
+                                shape = CircleShape,
+                                modifier = Modifier.tvFocusHighlight(CircleShape)
+                            ) {
+                                Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Enter IP")
+                            }
                         }
                     }
                 }
             }
         } else {
             items(uniqueServers, key = { "${it.host}:${it.port}" }) { server ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = OrbitColors.SurfaceContainerLowest,
-                    border = BorderStroke(1.dp, OrbitColors.SlateOutline),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tvFocusHighlight(RoundedCornerShape(14.dp))
-                        .clickable { onOpenServer(server) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = OrbitColors.SurfaceContainerLowest,
+                        border = BorderStroke(1.dp, OrbitColors.SlateOutline),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(1f)
+                            .tvFocusHighlight(RoundedCornerShape(14.dp))
+                            .clickable { onOpenServer(server) }
                     ) {
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = if (isTv) 14.dp else 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Rounded.Dns, contentDescription = null, tint = OrbitColors.Primary, modifier = Modifier.size(22.dp))
-                            Column {
+                            Icon(Icons.Rounded.Dns, contentDescription = null, tint = OrbitColors.Primary, modifier = Modifier.size(24.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = server.serviceName,
                                     style = MaterialTheme.typography.titleSmall,
@@ -246,35 +386,65 @@ private fun NearbyServersView(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            StatusPill(text = "Open", containerColor = OrbitColors.CobaltIndicator, contentColor = OrbitColors.Primary)
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onOpenInBrowser(server.url) },
-                                modifier = Modifier.tvFocusHighlight(CircleShape)
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.OpenInNew,
-                                    contentDescription = "Open in web browser",
-                                    tint = OrbitColors.SlateMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Button(
-                                onClick = { onOpenServer(server) },
-                                colors = ButtonDefaults.buttonColors(containerColor = OrbitColors.Primary),
-                                shape = CircleShape,
-                                modifier = Modifier.tvFocusHighlight(CircleShape)
-                            ) {
-                                Text("Browse")
-                            }
-                        }
+                    }
+                    IconButton(
+                        onClick = { onOpenInBrowser(server.url) },
+                        modifier = Modifier.tvFocusHighlight(CircleShape)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = "Open in web browser",
+                            tint = OrbitColors.SlateMuted
+                        )
                     }
                 }
             }
         }
+    }
+
+    if (showConnectDialog) {
+        AlertDialog(
+            onDismissRequest = { showConnectDialog = false },
+            title = { Text("Connect by IP / URL") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Enter the phone's IP address & port (e.g. 192.168.1.24:8080 or 192.168.43.1).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OrbitColors.SlateMuted
+                    )
+                    OutlinedTextField(
+                        value = ipInput,
+                        onValueChange = { ipInput = it },
+                        label = { Text("Server Address") },
+                        placeholder = { Text("192.168.1.100:8080") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConnectDialog = false
+                        onConnectByAddress(ipInput)
+                    },
+                    modifier = Modifier.tvFocusHighlight(CircleShape)
+                ) {
+                    Text("Connect")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showConnectDialog = false },
+                    modifier = Modifier.tvFocusHighlight(CircleShape)
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -288,15 +458,19 @@ private fun RemoteExplorerView(
     onNavigateUp: () -> Unit,
     onRetry: () -> Unit,
     onCloseServer: () -> Unit,
+    onOpenRemoteFileVideo: (String, RemoteFileEntry) -> Unit,
     onPlayOrOpenRemoteFile: (String, RemoteFileEntry) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isTv = rememberIsTv()
+    val horizontalPad = if (isTv) 28.dp else 16.dp
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(OrbitColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = horizontalPad, end = horizontalPad, top = if (isTv) 16.dp else 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "explorer_header") {
@@ -316,14 +490,17 @@ private fun RemoteExplorerView(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = server.serviceName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = OrbitColors.OnSurface,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = server.serviceName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OrbitColors.OnSurface,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        StatusPill(text = "File Server", containerColor = OrbitColors.CobaltIndicator, contentColor = OrbitColors.Primary)
+                    }
                     Text(
                         text = server.url,
                         style = MaterialTheme.typography.labelSmall,
@@ -352,50 +529,64 @@ private fun RemoteExplorerView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     IconButton(
                         onClick = onNavigateUp,
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(34.dp)
                             .tvFocusHighlight(CircleShape)
                     ) {
-                        Icon(
-                            Icons.Rounded.ArrowUpward,
-                            contentDescription = "Up",
-                            tint = OrbitColors.OnSurface,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(Icons.Rounded.ArrowUpward, contentDescription = "Up", tint = OrbitColors.OnSurface, modifier = Modifier.size(18.dp))
                     }
                     if (state.shares.size > 1) {
-                        Text(
-                            text = "Shares",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OrbitColors.SlateMuted,
-                            modifier = Modifier.clickable(onClick = onShowSharesList)
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = OrbitColors.SurfaceContainerLowest,
+                            modifier = Modifier.tvFocusHighlight(CircleShape).clickable(onClick = onShowSharesList)
+                        ) {
+                            Text(
+                                text = "Shares",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OrbitColors.SlateMuted,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                         Icon(Icons.Rounded.ChevronRight, null, tint = OrbitColors.SlateMuted, modifier = Modifier.size(16.dp))
                     }
-                    Text(
-                        text = share.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (segments.isEmpty()) OrbitColors.OnSurface else OrbitColors.SlateMuted,
-                        fontWeight = if (segments.isEmpty()) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.clickable { onOpenDirectory(share, "") }
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = if (segments.isEmpty()) OrbitColors.CobaltIndicator else OrbitColors.SurfaceContainerLowest,
+                        modifier = Modifier.tvFocusHighlight(CircleShape).clickable { onOpenDirectory(share, "") }
+                    ) {
+                        Text(
+                            text = share.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (segments.isEmpty()) OrbitColors.Primary else OrbitColors.SlateMuted,
+                            fontWeight = if (segments.isEmpty()) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                     var running = ""
                     segments.forEachIndexed { idx, seg ->
                         running = if (running.isEmpty()) seg else "$running/$seg"
                         val target = running
                         val isLast = idx == segments.lastIndex
                         Icon(Icons.Rounded.ChevronRight, null, tint = OrbitColors.SlateMuted, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = seg,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isLast) OrbitColors.OnSurface else OrbitColors.SlateMuted,
-                            fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.clickable { onOpenDirectory(share, target) }
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isLast) OrbitColors.CobaltIndicator else OrbitColors.SurfaceContainerLowest,
+                            modifier = Modifier.tvFocusHighlight(CircleShape).clickable { onOpenDirectory(share, target) }
+                        ) {
+                            Text(
+                                text = seg,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isLast) OrbitColors.Primary else OrbitColors.SlateMuted,
+                                fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -403,34 +594,21 @@ private fun RemoteExplorerView(
 
         if (state.isLoading) {
             item(key = "loading") {
-                LinearProgressIndicator(
-                    color = OrbitColors.Primary,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                LinearProgressIndicator(color = OrbitColors.Primary, modifier = Modifier.fillMaxWidth())
             }
         }
 
         state.error?.let { err ->
             item(key = "error") {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = OrbitColors.ErrorContainer
-                ) {
+                Surface(shape = RoundedCornerShape(14.dp), color = OrbitColors.ErrorContainer) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = err,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OrbitColors.OnErrorContainer,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Text(text = err, style = MaterialTheme.typography.bodySmall, color = OrbitColors.OnErrorContainer, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = onRetry, shape = CircleShape) {
+                        OutlinedButton(onClick = onRetry, shape = CircleShape, modifier = Modifier.tvFocusHighlight(CircleShape)) {
                             Text("Retry")
                         }
                     }
@@ -441,17 +619,8 @@ private fun RemoteExplorerView(
         if (state.selectedShare == null) {
             if (state.shares.isEmpty() && !state.isLoading && state.error == null) {
                 item(key = "no_shares") {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = OrbitColors.SurfaceContainerLowest,
-                        border = BorderStroke(1.dp, OrbitColors.SlateOutline)
-                    ) {
-                        Text(
-                            text = "This server has no shared folders configured.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OrbitColors.SlateMuted,
-                            modifier = Modifier.padding(16.dp)
-                        )
+                    Surface(shape = RoundedCornerShape(16.dp), color = OrbitColors.SurfaceContainerLowest, border = BorderStroke(1.dp, OrbitColors.SlateOutline)) {
+                        Text(text = "This server has no shared folders configured.", style = MaterialTheme.typography.bodySmall, color = OrbitColors.SlateMuted, modifier = Modifier.padding(16.dp))
                     }
                 }
             } else {
@@ -466,19 +635,12 @@ private fun RemoteExplorerView(
                             .clickable { onOpenShare(share) }
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (isTv) 14.dp else 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(Icons.Rounded.Folder, contentDescription = null, tint = OrbitColors.Primary)
-                            Text(
-                                text = share.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = OrbitColors.OnSurface,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Text(text = share.name, style = MaterialTheme.typography.titleSmall, color = OrbitColors.OnSurface, modifier = Modifier.weight(1f))
                             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = OrbitColors.SlateMuted)
                         }
                     }
@@ -486,17 +648,8 @@ private fun RemoteExplorerView(
             }
         } else if (state.entries.isEmpty() && !state.isLoading && state.error == null) {
             item(key = "empty_dir") {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = OrbitColors.SurfaceContainerLowest,
-                    border = BorderStroke(1.dp, OrbitColors.SlateOutline)
-                ) {
-                    Text(
-                        text = "Empty folder",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OrbitColors.SlateMuted,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                Surface(shape = RoundedCornerShape(16.dp), color = OrbitColors.SurfaceContainerLowest, border = BorderStroke(1.dp, OrbitColors.SlateOutline)) {
+                    Text(text = "Empty folder", style = MaterialTheme.typography.bodySmall, color = OrbitColors.SlateMuted, modifier = Modifier.padding(16.dp))
                 }
             }
         } else {
@@ -513,48 +666,27 @@ private fun RemoteExplorerView(
                         .clickable {
                             if (entry.isDirectory) {
                                 onOpenDirectory(activeShare, entry.relativePath)
+                            } else if (cat == FileCategory.VIDEOS) {
+                                onOpenRemoteFileVideo(activeShare.id, entry)
                             } else {
                                 onPlayOrOpenRemoteFile("${server.url}${entry.streamUrl}", entry)
                             }
                         }
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (isTv) 12.dp else 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CategoryIconBox(
-                            category = cat,
-                            isDirectory = entry.isDirectory
-                        )
+                        CategoryIconBox(category = cat, isDirectory = entry.isDirectory)
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = entry.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = OrbitColors.OnSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (entry.isDirectory) "Folder" else FormatUtils.formatBytes(entry.size),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = OrbitColors.SlateMuted
-                            )
+                            Text(text = entry.name, style = MaterialTheme.typography.titleSmall, color = OrbitColors.OnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = if (entry.isDirectory) "Folder" else FormatUtils.formatBytes(entry.size), style = MaterialTheme.typography.labelSmall, color = OrbitColors.SlateMuted)
                         }
                         if (entry.isDirectory) {
-                            Icon(
-                                Icons.Rounded.ChevronRight,
-                                contentDescription = "Open folder",
-                                tint = OrbitColors.SlateMuted
-                            )
+                            Icon(Icons.Rounded.ChevronRight, contentDescription = "Open folder", tint = OrbitColors.SlateMuted)
                         } else {
-                            Icon(
-                                Icons.Rounded.PlayArrow,
-                                contentDescription = "Stream",
-                                tint = OrbitColors.Primary
-                            )
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Stream", tint = OrbitColors.Primary)
                         }
                     }
                 }
