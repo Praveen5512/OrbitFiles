@@ -47,6 +47,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.orbitfiles.app.data.server.FileServerService
+import com.orbitfiles.app.data.server.TvWifiHelper
 import com.orbitfiles.app.domain.engine.FormatUtils
 import com.orbitfiles.app.domain.model.AppSettings
 import com.orbitfiles.app.domain.model.ThemeMode
@@ -156,6 +157,7 @@ private fun OrbitMainScreen(
     var showShareFolderPicker by remember { mutableStateOf(false) }
     var pendingSafSharePicker by remember { mutableStateOf(false) }
     var pendingStartServerAfterNotificationPrompt by remember { mutableStateOf(false) }
+    var pendingWifiSwitchReturn by remember { mutableStateOf(false) }
     var isBatteryOptimizationIgnored by remember {
         mutableStateOf(
             (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
@@ -163,18 +165,65 @@ private fun OrbitMainScreen(
         )
     }
 
+    val tvWifiStatusState = remember(context, isTv) {
+        if (isTv) TvWifiHelper.observeTvWifiStatus(context) else kotlinx.coroutines.flow.flowOf(null)
+    }
+    val tvWifiStatus by tvWifiStatusState.collectAsState(
+        initial = if (isTv) TvWifiHelper.readCurrentTvWifiStatus(context) else null
+    )
+
+    val launchTvWifiSwitcher: () -> Unit = {
+        if (isTv) {
+            pendingWifiSwitchReturn = true
+            if (!TvWifiHelper.openTvWifiSettings(context)) {
+                pendingWifiSwitchReturn = false
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Unable to open Android TV Wi-Fi settings on this device")
+                }
+            }
+        }
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, isTv) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 filesViewModel.refreshAll()
                 isBatteryOptimizationIgnored =
                     (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
                         ?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+                if (isTv && pendingWifiSwitchReturn) {
+                    pendingWifiSwitchReturn = false
+                    container.fileServerController.refreshAddresses()
+                    if (networkViewModel.uiState.value.activeServer == null) {
+                        networkViewModel.refreshDiscovery()
+                    }
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    var lastObservedNetworkKey by remember(isTv) { mutableStateOf<String?>(null) }
+    LaunchedEffect(isTv, tvWifiStatus) {
+        if (!isTv) return@LaunchedEffect
+        val status = tvWifiStatus ?: return@LaunchedEffect
+        val currentKey = "${status.type}|${status.ipAddress}|${status.ssid}"
+        val previousKey = lastObservedNetworkKey
+        lastObservedNetworkKey = currentKey
+        if (previousKey != null && previousKey != currentKey) {
+            container.fileServerController.refreshAddresses()
+            if (networkViewModel.uiState.value.activeServer == null) {
+                networkViewModel.refreshDiscovery()
+            }
+            val message = if (status.isConnected) {
+                "Network updated: ${TvWifiHelper.formatTvNetworkSummary(status)}"
+            } else {
+                "Wi-Fi disconnected"
+            }
+            snackbarHostState.showSnackbar(message)
+        }
     }
 
     val handlePickedShareFolderUri: (Uri) -> Unit = { uri ->
@@ -406,7 +455,10 @@ private fun OrbitMainScreen(
                     isDarkActive = isDarkActive,
                     onSelectTab = navigateToTab,
                     onToggleTheme = toggleQuickTheme,
-                    onSettingsClick = { showSettingsSheet = true }
+                    onSettingsClick = { showSettingsSheet = true },
+                    showWifiAction = isTv,
+                    isWifiConnected = tvWifiStatus?.isConnected ?: true,
+                    onWifiClick = launchTvWifiSwitcher
                 )
             }
 
@@ -538,7 +590,9 @@ private fun OrbitMainScreen(
                             onToggleAudioShuffle = networkViewModel::toggleAudioShuffle,
                             onToggleAudioRepeat = networkViewModel::toggleAudioRepeat,
                             onSetShowFullAudioPlayer = networkViewModel::setShowFullAudioPlayer,
-                            onLoadRemoteImage = networkViewModel::loadRemoteImageBitmap
+                            onLoadRemoteImage = networkViewModel::loadRemoteImageBitmap,
+                            tvWifiStatus = if (isTv) tvWifiStatus else null,
+                            onSwitchWifi = if (isTv) launchTvWifiSwitcher else null
                         )
                     }
                 }
@@ -583,7 +637,15 @@ private fun OrbitMainScreen(
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar("Cleared cached TMDB posters & metadata")
                 }
-            }
+            },
+            isTv = isTv,
+            tvWifiStatus = if (isTv) tvWifiStatus else null,
+            onSwitchWifi = if (isTv) {
+                {
+                    showSettingsSheet = false
+                    launchTvWifiSwitcher()
+                }
+            } else null
         )
     }
 

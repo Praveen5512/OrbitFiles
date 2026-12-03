@@ -30,7 +30,10 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SettingsEthernet
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiFind
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,11 +54,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.orbitfiles.app.data.server.SubtitleTrackInfo
+import com.orbitfiles.app.data.server.TvNetworkType
+import com.orbitfiles.app.data.server.TvWifiHelper
+import com.orbitfiles.app.data.server.TvWifiStatus
 import com.orbitfiles.app.domain.engine.FileClassifier
 import com.orbitfiles.app.domain.engine.FormatUtils
 import com.orbitfiles.app.domain.model.DiscoveredServer
@@ -112,6 +119,8 @@ fun NetworkScreen(
     onToggleAudioRepeat: () -> Unit,
     onSetShowFullAudioPlayer: (Boolean) -> Unit,
     onLoadRemoteImage: suspend (String) -> ImageBitmap?,
+    tvWifiStatus: TvWifiStatus? = null,
+    onSwitchWifi: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     DisposableEffect(Unit) {
@@ -124,6 +133,8 @@ fun NetworkScreen(
         if (activeServer == null) {
             NearbyServersView(
                 state = state,
+                tvWifiStatus = tvWifiStatus,
+                onSwitchWifi = onSwitchWifi,
                 onRefreshDiscovery = onRefreshDiscovery,
                 onConnectByAddress = onConnectByAddress,
                 onOpenServer = onOpenServer,
@@ -220,6 +231,8 @@ fun NetworkScreen(
 @Composable
 private fun NearbyServersView(
     state: NetworkUiState,
+    tvWifiStatus: TvWifiStatus?,
+    onSwitchWifi: (() -> Unit)?,
     onRefreshDiscovery: () -> Unit,
     onConnectByAddress: (String) -> Unit,
     onOpenServer: (DiscoveredServer) -> Unit,
@@ -292,6 +305,89 @@ private fun NearbyServersView(
             }
         }
 
+        if (isTv && tvWifiStatus != null && onSwitchWifi != null) {
+            item(key = "tv_wifi_banner") {
+                val connected = tvWifiStatus.isConnected
+                val connectionIcon = when (tvWifiStatus.type) {
+                    TvNetworkType.ETHERNET -> Icons.Rounded.SettingsEthernet
+                    TvNetworkType.DISCONNECTED -> Icons.Rounded.WifiOff
+                    else -> Icons.Rounded.Wifi
+                }
+                val iconBg = if (connected) OrbitColors.EmeraldBg else OrbitColors.AmberBg
+                val iconTint = if (connected) OrbitColors.EmeraldText else OrbitColors.AmberText
+                val borderColor = if (connected) OrbitColors.SlateOutline else OrbitColors.AmberWarning
+                val titleText = TvWifiHelper.formatTvNetworkTitle(tvWifiStatus)
+                val subtitleText = TvWifiHelper.formatTvNetworkSubtitle(tvWifiStatus)
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = OrbitColors.SurfaceContainerLowest,
+                    border = BorderStroke(1.dp, borderColor)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(iconBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = connectionIcon,
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = titleText,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = OrbitColors.OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = subtitleText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = OrbitColors.SlateMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (connected) {
+                            OutlinedButton(
+                                onClick = onSwitchWifi,
+                                shape = CircleShape,
+                                modifier = Modifier.tvFocusHighlight(CircleShape)
+                            ) {
+                                Icon(Icons.Rounded.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Switch Wi-Fi")
+                            }
+                        } else {
+                            Button(
+                                onClick = onSwitchWifi,
+                                colors = ButtonDefaults.buttonColors(containerColor = OrbitColors.Primary),
+                                shape = CircleShape,
+                                modifier = Modifier.tvFocusHighlight(CircleShape)
+                            ) {
+                                Icon(Icons.Rounded.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Connect Wi-Fi")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (uniqueServers.isEmpty()) {
             item(key = "empty_servers") {
                 Surface(
@@ -341,6 +437,17 @@ private fun NearbyServersView(
                                 Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Enter IP")
+                            }
+                            if (isTv && onSwitchWifi != null) {
+                                OutlinedButton(
+                                    onClick = onSwitchWifi,
+                                    shape = CircleShape,
+                                    modifier = Modifier.tvFocusHighlight(CircleShape)
+                                ) {
+                                    Icon(Icons.Rounded.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Switch Wi-Fi")
+                                }
                             }
                         }
                     }

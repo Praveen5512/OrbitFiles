@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.orbitfiles.app.data.server.TvWifiHelper
+import com.orbitfiles.app.data.server.TvWifiStatus
 import com.orbitfiles.app.domain.model.AppSettings
 import com.orbitfiles.app.domain.model.ServerMode
 import com.orbitfiles.app.domain.model.ThemeMode
@@ -59,7 +63,10 @@ fun SettingsSheet(
     onRequestAllFilesAccess: () -> Unit,
     onRequestNotifications: () -> Unit,
     onSaveTmdbApiKey: (String) -> Unit,
-    onClearTmdbCache: () -> Unit
+    onClearTmdbCache: () -> Unit,
+    isTv: Boolean = false,
+    tvWifiStatus: TvWifiStatus? = null,
+    onSwitchWifi: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var tmdbInput by remember(tmdbApiKey) { mutableStateOf(tmdbApiKey) }
@@ -215,6 +222,58 @@ fun SettingsSheet(
                                 enabled = settings.maxServerProfiles < 10
                             ) {
                                 Text("+")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (isTv && onSwitchWifi != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = OrbitColors.SlateTonal,
+                    border = BorderStroke(1.dp, OrbitColors.SlateOutline)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "WI-FI & NETWORK",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OrbitColors.SlateMuted
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = tvWifiStatus?.let { TvWifiHelper.formatTvNetworkTitle(it) }
+                                        ?: "Wi-Fi Connection",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = OrbitColors.OnSurface
+                                )
+                                Text(
+                                    text = tvWifiStatus?.let { TvWifiHelper.formatTvNetworkSubtitle(it) }
+                                        ?: "Open Android TV Wi-Fi settings",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OrbitColors.SlateMuted
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onSwitchWifi,
+                                shape = CircleShape,
+                                modifier = Modifier.tvFocusHighlight(CircleShape)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Wifi,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.size(4.dp))
+                                Text("Switch Wi-Fi")
                             }
                         }
                     }

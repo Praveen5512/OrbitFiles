@@ -36,6 +36,8 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VideoFile
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -147,6 +149,9 @@ fun OrbitNavigationRail(
     onSelectTab: (OrbitTab) -> Unit,
     onToggleTheme: () -> Unit,
     onSettingsClick: () -> Unit,
+    showWifiAction: Boolean = false,
+    isWifiConnected: Boolean = true,
+    onWifiClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     NavigationRail(
@@ -200,6 +205,35 @@ fun OrbitNavigationRail(
             )
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (showWifiAction) {
+            NavigationRailItem(
+                selected = false,
+                onClick = onWifiClick,
+                modifier = Modifier
+                    .padding(vertical = 4.dp)
+                    .tvFocusHighlight(RoundedCornerShape(14.dp)),
+                icon = {
+                    Icon(
+                        imageVector = if (isWifiConnected) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
+                        contentDescription = "Switch Wi-Fi"
+                    )
+                },
+                label = {
+                    Text(
+                        text = "Wi-Fi",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                },
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = OrbitColors.Primary,
+                    selectedTextColor = OrbitColors.Primary,
+                    indicatorColor = OrbitColors.CobaltIndicator,
+                    unselectedIconColor = if (isWifiConnected) OrbitColors.Primary else OrbitColors.AmberWarning,
+                    unselectedTextColor = if (isWifiConnected) OrbitColors.OnSurface else OrbitColors.AmberText
+                )
+            )
+        }
         IconButton(
             onClick = onToggleTheme,
             modifier = Modifier

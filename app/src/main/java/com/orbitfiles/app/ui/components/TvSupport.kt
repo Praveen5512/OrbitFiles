@@ -22,14 +22,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.orbitfiles.app.ui.theme.OrbitColors
 
+fun Context.isAndroidTv(): Boolean {
+    val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+    val isTvMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    val hasLeanback = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    return isTvMode || hasLeanback
+}
+
 @Composable
 fun rememberIsTv(): Boolean {
     val context = LocalContext.current
     return remember(context) {
-        val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        val isTvMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-        val hasLeanback = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-        isTvMode || hasLeanback
+        context.isAndroidTv()
     }
 }
 
